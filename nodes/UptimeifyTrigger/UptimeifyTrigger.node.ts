@@ -16,6 +16,9 @@ import {
 	notificationChannelLocator,
 	websiteNumericLocator,
 } from '../Uptimeify/shared/descriptions';
+import { IM_SEVERITY_OPTIONS } from '../Uptimeify/shared/im';
+import { splitList } from '../Uptimeify/shared/lists';
+import { IM_OUTBOUND_EVENT_OPTIONS } from '../Uptimeify/resources/imOutboundIntegration';
 import { extractItems, uptimeifyApiRequest } from '../Uptimeify/shared/transport';
 import { createWebhookSecret, isValidSignature } from './shared/signature';
 
@@ -48,6 +51,46 @@ function resolveScopeId(context: IHookFunctions, parameterName: string, label: s
 
 type ChannelRow = { id: number; config?: { url?: string } };
 
+/** Older workflows have no `source` parameter; they are all monitoring triggers. */
+function isIncidentManagement(context: IHookFunctions | IWebhookFunctions): boolean {
+	return context.getNodeParameter('source', 'monitoring') === 'incidentManagement';
+}
+
+/**
+ * Body of the Incident Management webhook outbound integration. The API redacts `webhookUrl` on
+ * read, so unlike the monitoring channel it cannot be found again by URL; the integration ID in
+ * the workflow's static data is the only handle.
+ */
+function incidentManagementBody(
+	context: IHookFunctions,
+	webhookUrl: string,
+	secret: string,
+): IDataObject {
+	const filters: IDataObject = {};
+	const eventKinds = context.getNodeParameter('imEvents', []) as string[];
+	const severities = context.getNodeParameter('imSeverities', []) as string[];
+	const teams = splitList(context.getNodeParameter('imTeamIds', '') as string).map((entry) => {
+		if (!PLAIN_DECIMAL_INTEGER.test(entry) || Number(entry) <= 0) {
+			throw new NodeOperationError(
+				context.getNode(),
+				`Team ID "${entry}" is not a positive integer`,
+			);
+		}
+		return Number(entry);
+	});
+
+	if (eventKinds.length > 0) filters.eventKinds = eventKinds;
+	if (severities.length > 0) filters.severities = severities;
+	if (teams.length > 0) filters.teams = teams;
+
+	return {
+		name: `n8n — ${context.getWorkflow().name ?? 'workflow'}`,
+		type: 'webhook',
+		config: { webhookUrl, signingSecret: secret },
+		filters,
+	};
+}
+
 export class UptimeifyTrigger implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Uptimeify Trigger',
@@ -55,8 +98,10 @@ export class UptimeifyTrigger implements INodeType {
 		icon: { light: 'file:../../icons/uptimeify.svg', dark: 'file:../../icons/uptimeify.dark.svg' },
 		group: ['trigger'],
 		version: 1,
-		subtitle: '={{$parameter["scope"]}}',
-		description: 'Starts a workflow when Uptimeify raises or resolves an alert',
+		subtitle:
+			'={{$parameter["source"] === "incidentManagement" ? "Incident Management" : $parameter["scope"]}}',
+		description:
+			'Starts a workflow when Uptimeify raises or resolves an alert, or when an Incident Management incident changes',
 		defaults: { name: 'Uptimeify Trigger' },
 		inputs: [],
 		outputs: [NodeConnectionTypes.Main],
@@ -72,9 +117,29 @@ export class UptimeifyTrigger implements INodeType {
 		],
 		properties: [
 			{
+				displayName: 'Source',
+				name: 'source',
+				type: 'options',
+				options: [
+					{
+						name: 'Monitoring Alerts',
+						value: 'monitoring',
+						description: 'A webhook notification channel for monitor alerts',
+					},
+					{
+						name: 'Incident Management',
+						value: 'incidentManagement',
+						description:
+							'A webhook outbound integration for incident events. Needs an organization-wide API token.',
+					},
+				],
+				default: 'monitoring',
+			},
+			{
 				displayName: 'Scope',
 				name: 'scope',
 				type: 'options',
+				displayOptions: { show: { source: ['monitoring'] } },
 				options: [
 					{ name: 'Organization', value: 'organization' },
 					{ name: 'Customer', value: 'customer' },
@@ -86,17 +151,17 @@ export class UptimeifyTrigger implements INodeType {
 			{
 				...customerNumericLocator,
 				description: 'The customer the channel is scoped to',
-				displayOptions: { show: { scope: ['customer', 'website'] } },
+				displayOptions: { show: { source: ['monitoring'], scope: ['customer', 'website'] } },
 			},
 			{
 				...websiteNumericLocator,
 				description: 'The website for a website-level override',
-				displayOptions: { show: { scope: ['website'] } },
+				displayOptions: { show: { source: ['monitoring'], scope: ['website'] } },
 			},
 			{
 				...notificationChannelLocator,
 				description: 'Parent channel a website-level override belongs to',
-				displayOptions: { show: { scope: ['website'] } },
+				displayOptions: { show: { source: ['monitoring'], scope: ['website'] } },
 			},
 			{
 				displayName: 'Events',
@@ -112,6 +177,34 @@ export class UptimeifyTrigger implements INodeType {
 				],
 				default: [],
 				description: 'Which notification types start the workflow. Empty means all of them.',
+				displayOptions: { show: { source: ['monitoring'] } },
+			},
+			{
+				displayName: 'Incident Events',
+				name: 'imEvents',
+				type: 'multiOptions',
+				options: IM_OUTBOUND_EVENT_OPTIONS,
+				default: [],
+				description: 'Which incident events start the workflow. Empty means all of them.',
+				displayOptions: { show: { source: ['incidentManagement'] } },
+			},
+			{
+				displayName: 'Severities',
+				name: 'imSeverities',
+				type: 'multiOptions',
+				options: IM_SEVERITY_OPTIONS,
+				default: [],
+				description: 'Only incidents of these severities. Empty means all.',
+				displayOptions: { show: { source: ['incidentManagement'] } },
+			},
+			{
+				displayName: 'Team IDs',
+				name: 'imTeamIds',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 3,5',
+				description: 'Comma-separated team IDs; only incidents of these teams. Empty means all.',
+				displayOptions: { show: { source: ['incidentManagement'] } },
 			},
 			{
 				displayName: 'Verify Signature',
@@ -143,6 +236,23 @@ export class UptimeifyTrigger implements INodeType {
 				// `url` (email, SMS, Slack, ...), matching the first one and letting `create()` -
 				// the only place a secret is generated - never run for it.
 				if (webhookUrl === undefined) return false;
+
+				if (isIncidentManagement(this)) {
+					const integrationId = webhookData.integrationId;
+					if (integrationId === undefined || typeof webhookData.secret !== 'string') return false;
+
+					try {
+						await uptimeifyApiRequest.call(
+							this,
+							'GET',
+							`/api/im/outbound/${String(integrationId)}`,
+						);
+						return true;
+					} catch (error) {
+						if (error instanceof NodeApiError && error.httpCode === '404') return false;
+						throw new NodeApiError(this.getNode(), error as JsonObject);
+					}
+				}
 
 				const response = await uptimeifyApiRequest.call(this, 'GET', '/api/notification-channels');
 
@@ -176,8 +286,29 @@ export class UptimeifyTrigger implements INodeType {
 					);
 				}
 
-				const scope = this.getNodeParameter('scope') as string;
 				const secret = createWebhookSecret();
+
+				if (isIncidentManagement(this)) {
+					const created = (await uptimeifyApiRequest.call(
+						this,
+						'POST',
+						'/api/im/outbound',
+						incidentManagementBody(this, webhookUrl, secret),
+					)) as { id?: number };
+
+					if (created.id === undefined) {
+						throw new NodeOperationError(
+							this.getNode(),
+							'Uptimeify did not return an ID for the new outbound integration',
+						);
+					}
+
+					webhookData.integrationId = created.id;
+					webhookData.secret = secret;
+					return true;
+				}
+
+				const scope = this.getNodeParameter('scope') as string;
 
 				const body: IDataObject = {
 					type: 'webhook',
@@ -221,16 +352,19 @@ export class UptimeifyTrigger implements INodeType {
 
 			async delete(this: IHookFunctions): Promise<boolean> {
 				const webhookData = this.getWorkflowStaticData('node');
-				const channelId = webhookData.channelId;
+				// Whatever was created is removed, independent of the current Source: switching it
+				// between activations must not leak the channel or integration of the old one.
+				const path =
+					webhookData.integrationId !== undefined
+						? `/api/im/outbound/${String(webhookData.integrationId)}`
+						: webhookData.channelId !== undefined
+							? `/api/notification-channels/${String(webhookData.channelId)}`
+							: undefined;
 
-				if (channelId === undefined) return true;
+				if (path === undefined) return true;
 
 				try {
-					await uptimeifyApiRequest.call(
-						this,
-						'DELETE',
-						`/api/notification-channels/${String(channelId)}`,
-					);
+					await uptimeifyApiRequest.call(this, 'DELETE', path);
 				} catch (error) {
 					// A channel that is already gone - deleted from the Uptimeify UI, or left behind by a
 					// previous deactivation that failed after the remote delete but before this ran -
@@ -246,6 +380,7 @@ export class UptimeifyTrigger implements INodeType {
 				}
 
 				delete webhookData.channelId;
+				delete webhookData.integrationId;
 				delete webhookData.secret;
 				return true;
 			},
@@ -256,7 +391,10 @@ export class UptimeifyTrigger implements INodeType {
 		const headers = this.getHeaderData();
 		const body = this.getBodyData();
 		const verifySignature = this.getNodeParameter('verifySignature') as boolean;
-		const events = this.getNodeParameter('events') as string[];
+		// Incident events are filtered by the integration itself (`filters.eventKinds`).
+		const events = isIncidentManagement(this)
+			? []
+			: (this.getNodeParameter('events', []) as string[]);
 
 		if (verifySignature) {
 			const webhookData = this.getWorkflowStaticData('node');

@@ -8,7 +8,8 @@ This package adds two nodes:
 - **Uptimeify** — manage websites, service monitors, customers, incidents, status pages,
   maintenance windows, notification channels, tags, Incident Management, and network diagnostics
   (the 20 public network checks).
-- **Uptimeify Trigger** — start a workflow when Uptimeify raises or resolves an alert.
+- **Uptimeify Trigger** — start a workflow when Uptimeify raises or resolves an alert, or when an
+  Incident Management incident is created, acknowledged, changed or resolved.
 
 ## Installation
 
@@ -35,31 +36,48 @@ a credential attached, whether or not that particular request actually uses it.
 
 ## Operations
 
-| Resource                      | Operations                                                                                                                                                                                                                                                       |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Customer                      | Create, Get, Get Many, Update, Bulk Action, Get SMS Usage                                                                                                                                                                                                        |
-| Customer Domain               | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
-| Customer IP                   | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
-| Incident                      | Get, Get Many, Delete                                                                                                                                                                                                                                            |
-| Incident Management: Incident | Ingest Event, Create, Get, Get Many, Update Status, Resolve                                                                                                                                                                                                      |
-| Incident Management: On-Call  | Get Many                                                                                                                                                                                                                                                         |
-| Incident Management: Schedule | Get Many, Create Override                                                                                                                                                                                                                                        |
-| Incident Management: Team     | Get Many                                                                                                                                                                                                                                                         |
-| Maintenance Window            | Create, Get, Get Many, Update, Delete, Preview Occurrences                                                                                                                                                                                                       |
-| Monitor                       | Create, Get, Get Many, Update, Delete, Trigger Check, Get Check History, Get Alert History, Get Incident History                                                                                                                                                 |
-| Network Diagnostic            | ASN Lookup, Check DNS, Check SSL, DKIM Check, DMARC Check, DNS Propagation, DNSBL Check, Domain Expiry, HSTS Check, HTTP Headers, IP Geolocation, MX Lookup, Ping Test, Port Check, Redirect Check, Response Time, Reverse DNS, SPF Check, Website Status, WHOIS |
-| Notification Channel          | Create, Get Many, Update, Delete, Test                                                                                                                                                                                                                           |
-| Status Page                   | Create, Get Many, Update, Delete                                                                                                                                                                                                                                 |
-| Tag                           | Create, Get Many, Update, Delete, Assign to Monitor, Remove From Monitor                                                                                                                                                                                         |
-| Website                       | Create, Get, Get Many, Update, Delete, Trigger Check, Change Status, Get Check History, Get Uptime Stats                                                                                                                                                         |
+| Resource                                  | Operations                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer                                  | Create, Get, Get Many, Update, Bulk Action, Get SMS Usage                                                                                                                                                                                                        |
+| Customer Domain                           | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| Customer IP                               | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| Incident                                  | Get, Get Many, Delete                                                                                                                                                                                                                                            |
+| Incident Management: Alert Source         | Create, Get, Get Many, Update, Delete, Send Test Alert                                                                                                                                                                                                           |
+| Incident Management: Escalation Tier      | Create, Get, Update, Delete                                                                                                                                                                                                                                      |
+| Incident Management: Incident             | Ingest Event, Create, Get, Get Many, Get Timeline, Acknowledge, Add Comment, Assign Role, Add Responder, Escalate, Update Status, Set Severity, Set Service, Set Classification, Set Conference Link, Snooze, Post Status Page Update, Merge, Resolve            |
+| Incident Management: On-Call              | Get Many, Get for Team                                                                                                                                                                                                                                           |
+| Incident Management: Outbound Integration | Create, Get, Get Many, Update, Delete, Get Delivery History, Retry Delivery                                                                                                                                                                                      |
+| Incident Management: Routing Rule         | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| Incident Management: Schedule             | Create, Get, Get Many, Update, Delete, Create Override, Get Overrides, Delete Override                                                                                                                                                                           |
+| Incident Management: Service              | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| Incident Management: Team                 | Create, Get, Get Many, Update, Delete, Get Escalation Tiers, Add Member, Update Member, Remove Member                                                                                                                                                            |
+| Maintenance Window                        | Create, Get, Get Many, Update, Delete, Preview Occurrences                                                                                                                                                                                                       |
+| Monitor                                   | Create, Get, Get Many, Update, Delete, Trigger Check, Get Check History, Get Alert History, Get Incident History                                                                                                                                                 |
+| Network Diagnostic                        | ASN Lookup, Check DNS, Check SSL, DKIM Check, DMARC Check, DNS Propagation, DNSBL Check, Domain Expiry, HSTS Check, HTTP Headers, IP Geolocation, MX Lookup, Ping Test, Port Check, Redirect Check, Response Time, Reverse DNS, SPF Check, Website Status, WHOIS |
+| Notification Channel                      | Create, Get Many, Update, Delete, Test                                                                                                                                                                                                                           |
+| Status Page                               | Create, Get Many, Update, Delete                                                                                                                                                                                                                                 |
+| Tag                                       | Create, Get Many, Update, Delete, Assign to Monitor, Remove From Monitor                                                                                                                                                                                         |
+| Website                                   | Create, Get, Get Many, Update, Delete, Trigger Check, Change Status, Get Check History, Get Uptime Stats                                                                                                                                                         |
 
 The Monitor resource covers DNS, ICMP, TCP, SMTP, SSH, FTP and IMAP/POP through a single
 **Monitor Type** field. Domain expiry monitoring lives under Customer Domain, DNSBL monitoring
 under Customer IP.
 
-Incident Management's on-call data is split across three resources so each one lists a single
-entity: **On-Call** answers who is currently on call, **Team** lists the teams themselves, and
-**Schedule** lists schedules and creates schedule overrides.
+Incident Management is split into one resource per entity: **Incident** covers the whole incident
+lifecycle (the timeline is the `events` list of the incident, returned one row per event by **Get
+Timeline**), **On-Call** answers who is on call now (organization-wide or for one team), **Team**
+manages teams and their members, **Escalation Tier** and **Schedule** the escalation chain of a team,
+and **Service**, **Alert Source**, **Routing Rule** and **Outbound Integration** the rest of the setup.
+IDs are numeric. User IDs (assignments, team members, overrides) are the user's ID string, for example
+`u_abc123`; a team membership has its own numeric **Member ID** (`members[].id` of **Team: Get**).
+
+Not covered on purpose: credential rotation of alert sources (rotate token, HMAC secret, bearer
+token) and the inbound token of outbound integrations, which hand out one-time secrets and stay in
+the Uptimeify UI;
+postmortems, NIS-2 report cases and other compliance endpoints; reports and analytics; per-user
+notification settings; chat app (Slack) management; bulk incident actions (an n8n workflow already
+runs one call per item). Escalation tier time windows and schedule rotations are not editable from
+the node yet.
 
 For SMTP, SSH, FTP and IMAP/POP monitors, **Check Mode** decides whether the monitor logs in with
 credentials (`Protocol`) or only checks that the port answers (`TCP`, no credentials stored). On
@@ -72,21 +90,30 @@ was set.
 
 ## Uptimeify Trigger
 
-On activation the node creates a webhook notification channel in Uptimeify pointing at its own
-webhook URL, with a generated signing secret. On deactivation it deletes that channel again.
+**Source** picks what starts the workflow:
+
+- **Monitoring Alerts** (default, and what every workflow from before 0.4.0 uses): on activation
+  the node creates a webhook notification channel in Uptimeify pointing at its own webhook URL,
+  with a generated signing secret. On deactivation it deletes that channel again.
+- **Incident Management**: on activation the node creates a `webhook` outbound integration with a
+  generated signing secret, filtered to the selected **Incident Events** (Incident Created,
+  Acknowledged, Severity Changed, Status Changed, Comment, Resolved), **Severities** and **Team
+  IDs**; empty means all. On deactivation it deletes it again. Each run receives
+  `{ incident: { id, title, severity, status, url }, team, event, detail, actor, at }`. Needs an
+  organization-wide token and an n8n URL Uptimeify can reach over the public internet.
 
 Every request is verified against the `X-Webhook-Signature` header (HMAC-SHA256 over the raw
 body). A request that does not verify is answered with 401 and does not start the workflow. Turn
 **Verify Signature** off only if a proxy in front of n8n rewrites the request body.
 
-Scope the channel to the whole organization, to one customer, or to a single website. Customer,
+For Monitoring Alerts, scope the channel to the whole organization, to one customer, or to a single website. Customer,
 Website and Source Channel (the parent channel a website-level override belongs to) are picked
 through the same searchable-list-or-by-ID field the Uptimeify action node uses. The values are not
 interchangeable with the action node's pickers, though: the channel endpoint the trigger calls
 only accepts numeric IDs, so these pickers hand back the numeric ID rather than the public UUID
 the action node's Customer and Website pickers use.
 
-**Events** picks which notification types start the workflow: Alert, Recovery, Reminder, Slow,
+**Events** (Monitoring Alerts) picks which notification types start the workflow: Alert, Recovery, Reminder, Slow,
 Unstable and Warning. Leave it empty and every type starts the workflow; select some and anything
 else is acknowledged without a run.
 
@@ -118,6 +145,12 @@ is empty) → `Uptimeify` (Incident Management: Incident, Ingest Event, payload
 
 The `IF` step splits a real outage from a check that a firewall turned away. When
 `blocking_response` is set, an edge rejected the check and the origin may be healthy.
+
+**Post incident changes to a chat the built-in integrations do not cover**
+
+`Uptimeify Trigger` (Source: Incident Management, Incident Events: Incident Created, Resolved) →
+your chat node, text `{{ $json.event }}: {{ $json.incident.title }} ({{ $json.incident.severity }})
+{{ $json.incident.url }}`.
 
 **Check certificates every night**
 

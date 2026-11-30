@@ -1,7 +1,28 @@
 import type { INodeProperties } from 'n8n-workflow';
 import { customerLocator, returnAllProperties, teamLocator } from '../../shared/descriptions';
+import { IM_ASSIGNMENT_ROLE_OPTIONS, IM_SEVERITY_OPTIONS } from '../../shared/im';
 
 const show = (operation: string) => ({ resource: ['imIncident'], operation: [operation] });
+const showMany = (operations: string[]) => ({ resource: ['imIncident'], operation: operations });
+
+const BY_ID = [
+	'acknowledge',
+	'addResponder',
+	'assignRole',
+	'comment',
+	'escalate',
+	'get',
+	'getTimeline',
+	'merge',
+	'postStatusPageUpdate',
+	'resolve',
+	'setBridge',
+	'setClassification',
+	'setService',
+	'setSeverity',
+	'snooze',
+	'updateStatus',
+];
 
 export const imIncidentDescription: INodeProperties[] = [
 	{
@@ -13,11 +34,36 @@ export const imIncidentDescription: INodeProperties[] = [
 			'Requires an organization-wide API token and an organization with Incident Management enabled',
 		displayOptions: { show: { resource: ['imIncident'] } },
 		options: [
+			{ name: 'Acknowledge', value: 'acknowledge', action: 'Acknowledge an incident' },
+			{ name: 'Add Comment', value: 'comment', action: 'Add a comment to an incident' },
+			{ name: 'Add Responder', value: 'addResponder', action: 'Add a responder to an incident' },
+			{ name: 'Assign Role', value: 'assignRole', action: 'Assign a role on an incident' },
 			{ name: 'Create', value: 'create', action: 'Create an incident' },
+			{ name: 'Escalate', value: 'escalate', action: 'Escalate an incident to the next tier' },
 			{ name: 'Get', value: 'get', action: 'Get an incident' },
 			{ name: 'Get Many', value: 'getAll', action: 'Get many incidents' },
+			{ name: 'Get Timeline', value: 'getTimeline', action: 'Get the timeline of an incident' },
 			{ name: 'Ingest Event', value: 'ingestEvent', action: 'Ingest an alert event' },
+			{ name: 'Merge', value: 'merge', action: 'Merge an incident into another' },
+			{
+				name: 'Post Status Page Update',
+				value: 'postStatusPageUpdate',
+				action: 'Post a status page update for an incident',
+			},
 			{ name: 'Resolve', value: 'resolve', action: 'Resolve an incident' },
+			{
+				name: 'Set Classification',
+				value: 'setClassification',
+				action: 'Set the classification of an incident',
+			},
+			{
+				name: 'Set Conference Link',
+				value: 'setBridge',
+				action: 'Set the conference link of an incident',
+			},
+			{ name: 'Set Service', value: 'setService', action: 'Set the service of an incident' },
+			{ name: 'Set Severity', value: 'setSeverity', action: 'Set the severity of an incident' },
+			{ name: 'Snooze', value: 'snooze', action: 'Snooze an incident' },
 			{ name: 'Update Status', value: 'updateStatus', action: 'Update an incident status' },
 		],
 		default: 'getAll',
@@ -48,16 +94,11 @@ export const imIncidentDescription: INodeProperties[] = [
 		displayName: 'Severity',
 		name: 'severity',
 		type: 'options',
-		options: [
-			{ name: 'SEV1', value: 'sev1' },
-			{ name: 'SEV2', value: 'sev2' },
-			{ name: 'SEV3', value: 'sev3' },
-			{ name: 'SEV4', value: 'sev4' },
-		],
+		options: IM_SEVERITY_OPTIONS,
 		default: 'sev3',
 		required: true,
-		description: 'A manual incident has no alert stream to derive severity from',
-		displayOptions: { show: show('create') },
+		description: 'SEV1 is the most severe',
+		displayOptions: { show: showMany(['create', 'setSeverity']) },
 	},
 	{
 		displayName: 'Additional Fields',
@@ -76,9 +117,7 @@ export const imIncidentDescription: INodeProperties[] = [
 		typeOptions: { minValue: 1 },
 		default: 0,
 		required: true,
-		displayOptions: {
-			show: { resource: ['imIncident'], operation: ['get', 'resolve', 'updateStatus'] },
-		},
+		displayOptions: { show: showMany(BY_ID) },
 	},
 	{
 		displayName: 'Status',
@@ -102,6 +141,143 @@ export const imIncidentDescription: INodeProperties[] = [
 		default: '',
 		description: 'Optional resolution note, up to 10,000 characters',
 		displayOptions: { show: show('resolve') },
+	},
+	{
+		displayName: 'Text',
+		name: 'text',
+		type: 'string',
+		typeOptions: { rows: 3 },
+		default: '',
+		required: true,
+		description: 'Up to 10,000 characters',
+		displayOptions: { show: show('comment') },
+	},
+
+	{
+		displayName: 'User ID',
+		name: 'userId',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. u_abc123',
+		description: 'A user of your organization',
+		displayOptions: { show: showMany(['addResponder', 'assignRole']) },
+	},
+	{
+		displayName: 'Role',
+		name: 'role',
+		type: 'options',
+		options: IM_ASSIGNMENT_ROLE_OPTIONS,
+		default: 'assignee',
+		required: true,
+		displayOptions: { show: showMany(['addResponder', 'assignRole']) },
+	},
+	{
+		displayName: 'Notify',
+		name: 'notify',
+		type: 'boolean',
+		default: false,
+		description: 'Whether to page the responder now',
+		displayOptions: { show: show('addResponder') },
+	},
+
+	{
+		displayName: 'Target Incident ID',
+		name: 'targetIncidentId',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 0,
+		required: true,
+		description: 'The incident this one is merged into',
+		displayOptions: { show: show('merge') },
+	},
+
+	{
+		displayName: 'Snoozed Until',
+		name: 'snoozedUntil',
+		type: 'dateTime',
+		default: '',
+		description:
+			'Pauses escalation until this time, at most 7 days ahead. Leave empty to clear the snooze.',
+		displayOptions: { show: show('snooze') },
+	},
+
+	{
+		displayName: 'Conference Link',
+		name: 'bridgeUrl',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. https://meet.example.com/war-room',
+		description:
+			'HTTPS URL of at most 2,000 characters. Leave empty to remove the link, so the team link applies again.',
+		displayOptions: { show: show('setBridge') },
+	},
+
+	{
+		displayName: 'Service ID',
+		name: 'serviceId',
+		type: 'string',
+		default: '',
+		placeholder: 'e.g. 4',
+		description:
+			'ID or public UUID of a service of your organization. Leave empty to remove the service.',
+		displayOptions: { show: show('setService') },
+	},
+
+	{
+		displayName: 'Category',
+		name: 'category',
+		type: 'options',
+		options: [
+			{ name: 'Availability', value: 'availability' },
+			{ name: 'Keep Current', value: 'keep' },
+			{ name: 'Not Classified', value: 'none' },
+			{ name: 'Other', value: 'other' },
+			{ name: 'Security', value: 'security' },
+		],
+		default: 'keep',
+		description: 'NIS-2 incident category',
+		displayOptions: { show: show('setClassification') },
+	},
+	{
+		displayName: 'Near Miss',
+		name: 'isNearMiss',
+		type: 'options',
+		options: [
+			{ name: 'Keep Current', value: 'keep' },
+			{ name: 'No', value: 'false' },
+			{ name: 'Yes', value: 'true' },
+		],
+		default: 'keep',
+		description:
+			'Whether the incident could have affected availability, integrity or confidentiality, but did not',
+		displayOptions: { show: show('setClassification') },
+	},
+
+	{
+		displayName: 'Message',
+		name: 'update',
+		type: 'string',
+		typeOptions: { rows: 3 },
+		default: '',
+		description:
+			'Appends an entry to the public timeline of matching status pages. Leave empty to clear the current message; published entries stay.',
+		displayOptions: { show: show('postStatusPageUpdate') },
+	},
+	{
+		displayName: 'Phase',
+		name: 'updateStatus',
+		type: 'options',
+		options: [
+			{ name: 'Default', value: '' },
+			{ name: 'Identified', value: 'identified' },
+			{ name: 'Investigating', value: 'investigating' },
+			{ name: 'Monitoring', value: 'monitoring' },
+			{ name: 'Resolved', value: 'resolved' },
+		],
+		default: '',
+		description: 'Phase of the timeline entry. Default keeps the phase of the last public update.',
+		displayOptions: { show: show('postStatusPageUpdate') },
 	},
 
 	...returnAllProperties('imIncident', 'getAll'),
@@ -135,15 +311,18 @@ export const imIncidentDescription: INodeProperties[] = [
 				description: 'Full-text search on the title, whole words only',
 			},
 			{
+				displayName: 'Service IDs',
+				name: 'serviceId',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 4,7',
+				description: 'Comma-separated IDs of affected services',
+			},
+			{
 				displayName: 'Severity',
 				name: 'severity',
 				type: 'multiOptions',
-				options: [
-					{ name: 'SEV1', value: 'sev1' },
-					{ name: 'SEV2', value: 'sev2' },
-					{ name: 'SEV3', value: 'sev3' },
-					{ name: 'SEV4', value: 'sev4' },
-				],
+				options: IM_SEVERITY_OPTIONS,
 				default: [],
 			},
 			{
@@ -162,11 +341,26 @@ export const imIncidentDescription: INodeProperties[] = [
 				default: [],
 			},
 			{
+				displayName: 'Team IDs',
+				name: 'teamId',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. 3,5',
+				description: 'Comma-separated team IDs',
+			},
+			{
 				displayName: 'To',
 				name: 'to',
 				type: 'dateTime',
 				default: '',
 				description: 'Only incidents triggered at or before this time',
+			},
+			{
+				displayName: 'Unacknowledged',
+				name: 'unacknowledged',
+				type: 'boolean',
+				default: false,
+				description: 'Whether to restrict to open incidents nobody has acknowledged',
 			},
 		],
 	},
