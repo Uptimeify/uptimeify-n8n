@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.0
+
+Complete Incident Management, from the incident lifecycle to the on-call setup, plus a trigger for
+incident events.
+
+### Added
+
+- **Incident Management: Incident**: Get Timeline, Acknowledge, Add Comment, Assign Role, Add
+  Responder, Escalate, Set Severity, Set Service, Set Classification (NIS-2 category, near miss),
+  Set Conference Link, Snooze, Post Status Page Update and Merge. Get Many filters by **Team IDs**,
+  **Service IDs** and **Unacknowledged**.
+- **Incident Management: On-Call**: Get for Team (who is on call per escalation tier and until when).
+- **Incident Management: Team**: Create, Get, Update, Delete, Get Escalation Tiers, Add Member,
+  Update Member, Remove Member.
+- **Incident Management: Schedule**: Create, Get, Update, Delete, Get Overrides, Delete Override.
+- New resources **Incident Management: Escalation Tier**, **Service**, **Alert Source**, **Routing
+  Rule** and **Outbound Integration**, each with Create, Get, Update and Delete (and Get Many where
+  the API lists them), plus Send Test Alert for alert sources and Get Delivery History and Retry
+  Delivery for outbound integrations.
+- **Uptimeify Trigger: Source**. **Incident Management** creates a signed `webhook` outbound
+  integration on activation, filtered by incident event, severity and team, and removes it on
+  deactivation. Existing triggers keep the default **Monitoring Alerts** and behave as before.
+
+### Fixed
+
+- List filters with several values (Incident Management: Incident, Get Many: **Status**,
+  **Severity**) were sent as `status[0]=…`, which the API ignored, so the filters had no effect.
+  They are now sent as repeated keys.
+- The node subtitle was missing **Preview Occurrences** of Maintenance Window.
+
 ## 0.3.1
 
 Maintenance release that brings the node back in line with the current Uptimeify API.
