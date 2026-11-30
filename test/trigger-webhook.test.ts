@@ -30,6 +30,8 @@ interface WebhookContextOptions {
 	verifySignature: boolean;
 	events: string[];
 	secret?: string;
+	/** Absent, as in a workflow saved before 0.4.0. */
+	source?: string;
 }
 
 function createWebhookContext(options: WebhookContextOptions): {
@@ -57,9 +59,10 @@ function createWebhookContext(options: WebhookContextOptions): {
 		getNode: () => node,
 		getBodyData: () => options.body,
 		getHeaderData: () => options.headers,
-		getNodeParameter: (name: string) => {
+		getNodeParameter: (name: string, fallback?: unknown) => {
 			if (name === 'verifySignature') return options.verifySignature;
 			if (name === 'events') return options.events;
+			if (name === 'source') return options.source ?? fallback;
 			throw new Error(`unexpected parameter requested: ${name}`);
 		},
 		getWorkflowStaticData: () => staticData,
@@ -318,6 +321,8 @@ describe('UptimeifyTrigger.checkExists', () => {
 		const fakeContext = {
 			getNode: () => node,
 			getNodeWebhookUrl: () => options.webhookUrl,
+			// A workflow saved before 0.4.0 has no Source parameter; n8n hands back the fallback.
+			getNodeParameter: (_name: string, fallback?: unknown) => fallback,
 			getWorkflowStaticData: () => options.staticData,
 			getCredentials: async () => ({ apiToken: 'wsm_test', baseUrl: 'https://uptimeify.test' }),
 			helpers: {
@@ -393,5 +398,124 @@ describe('UptimeifyTrigger.create', () => {
 
 		expect(staticData.channelId).toBeUndefined();
 		expect(staticData.secret).toBeUndefined();
+	});
+});
+
+describe('UptimeifyTrigger - Incident Management source', () => {
+	const WEBHOOK_URL = 'https://n8n.example/webhook/im';
+
+	function createImHookContext(options: {
+		staticData: IDataObject;
+		params?: Record<string, unknown>;
+		respond?: (request: { method?: string; url?: string; body?: unknown }) => unknown;
+	}): { context: IHookFunctions; calls: Array<{ method?: string; url?: string; body?: unknown }> } {
+		const calls: Array<{ method?: string; url?: string; body?: unknown }> = [];
+		const params: Record<string, unknown> = { source: 'incidentManagement', ...options.params };
+
+		const fakeContext = {
+			getNode: () => createFakeNode(),
+			getNodeWebhookUrl: () => WEBHOOK_URL,
+			getWorkflow: () => ({ name: 'IM flow' }),
+			getNodeParameter: (name: string, fallback?: unknown) =>
+				name in params ? params[name] : fallback,
+			getWorkflowStaticData: () => options.staticData,
+			getCredentials: async () => ({ apiToken: 'wsm_test', baseUrl: 'https://uptimeify.test' }),
+			helpers: {
+				httpRequestWithAuthentication: async (
+					_type: string,
+					request: { method?: string; url?: string; body?: unknown },
+				) => {
+					calls.push(request);
+					return options.respond === undefined ? {} : options.respond(request);
+				},
+			},
+		};
+
+		return { context: fakeContext as unknown as IHookFunctions, calls };
+	}
+
+	it('creates a signed webhook outbound integration with the selected filters', async () => {
+		const staticData: IDataObject = {};
+		const { context, calls } = createImHookContext({
+			staticData,
+			params: {
+				imEvents: ['incident_created', 'resolved'],
+				imSeverities: ['sev1'],
+				imTeamIds: '3, 5',
+			},
+			respond: () => ({ id: 91 }),
+		});
+
+		await new UptimeifyTrigger().webhookMethods.default.create.call(context);
+
+		expect(calls[0].method).toBe('POST');
+		expect(calls[0].url).toBe('https://uptimeify.test/api/im/outbound');
+		const body = calls[0].body as IDataObject;
+		expect(body).toMatchObject({
+			type: 'webhook',
+			name: 'n8n — IM flow',
+			filters: {
+				eventKinds: ['incident_created', 'resolved'],
+				severities: ['sev1'],
+				teams: [3, 5],
+			},
+		});
+		const config = body.config as IDataObject;
+		expect(config.webhookUrl).toBe(WEBHOOK_URL);
+		expect(config.signingSecret).toBe(staticData.secret);
+		expect(staticData.integrationId).toBe(91);
+	});
+
+	it('checks the stored integration by ID, since the API redacts the webhook URL', async () => {
+		const { context, calls } = createImHookContext({
+			staticData: { integrationId: 91, secret: 'shh' },
+			respond: () => ({ id: 91, config: { webhookUrl: null, hasWebhookUrl: true } }),
+		});
+
+		expect(await new UptimeifyTrigger().webhookMethods.default.checkExists.call(context)).toBe(
+			true,
+		);
+		expect(calls[0].url).toBe('https://uptimeify.test/api/im/outbound/91');
+	});
+
+	it('reports a deleted integration as missing so create() runs again', async () => {
+		const { context } = createImHookContext({
+			staticData: { integrationId: 91, secret: 'shh' },
+			respond: () => {
+				throw { message: 'Request failed with status code 404', response: { status: 404 } };
+			},
+		});
+
+		expect(await new UptimeifyTrigger().webhookMethods.default.checkExists.call(context)).toBe(
+			false,
+		);
+	});
+
+	it('deletes the integration and clears the static data', async () => {
+		const staticData: IDataObject = { integrationId: 91, secret: 'shh' };
+		const { context, calls } = createImHookContext({ staticData });
+
+		await new UptimeifyTrigger().webhookMethods.default.delete.call(context);
+
+		expect(calls[0].method).toBe('DELETE');
+		expect(calls[0].url).toBe('https://uptimeify.test/api/im/outbound/91');
+		expect(staticData).toEqual({});
+	});
+
+	it('passes every incident event through without the monitoring event filter', async () => {
+		const rawBody = Buffer.from('{"event":"acknowledged","incident":{"id":5}}');
+		const { context } = createWebhookContext({
+			rawBody,
+			body: JSON.parse(rawBody.toString('utf8')) as IDataObject,
+			headers: { 'x-webhook-signature': sign(rawBody, SECRET) },
+			verifySignature: true,
+			events: ['alert'],
+			secret: SECRET,
+			source: 'incidentManagement',
+		});
+
+		const result = await new UptimeifyTrigger().webhook.call(context);
+
+		expect(result.workflowData?.[0]?.[0]?.json).toMatchObject({ event: 'acknowledged' });
 	});
 });

@@ -18,12 +18,22 @@ import { customerDomainDescription } from './resources/customerDomain';
 import { executeCustomerDomain } from './resources/customerDomain/execute';
 import { customerIpDescription } from './resources/customerIp';
 import { executeCustomerIp } from './resources/customerIp/execute';
+import { imAlertSourceDescription } from './resources/imAlertSource';
+import { executeImAlertSource } from './resources/imAlertSource/execute';
+import { imEscalationTierDescription } from './resources/imEscalationTier';
+import { executeImEscalationTier } from './resources/imEscalationTier/execute';
 import { imIncidentDescription } from './resources/imIncident';
 import { executeImIncident } from './resources/imIncident/execute';
 import { imOnCallDescription } from './resources/imOnCall';
 import { executeImOnCall } from './resources/imOnCall/execute';
+import { imOutboundIntegrationDescription } from './resources/imOutboundIntegration';
+import { executeImOutboundIntegration } from './resources/imOutboundIntegration/execute';
+import { imRoutingRuleDescription } from './resources/imRoutingRule';
+import { executeImRoutingRule } from './resources/imRoutingRule/execute';
 import { imScheduleDescription } from './resources/imSchedule';
 import { executeImSchedule } from './resources/imSchedule/execute';
+import { imServiceDescription } from './resources/imService';
+import { executeImService } from './resources/imService/execute';
 import { imTeamDescription } from './resources/imTeam';
 import { executeImTeam } from './resources/imTeam/execute';
 import { incidentDescription } from './resources/incident';
@@ -82,9 +92,14 @@ const RESOURCE_EXECUTORS: Record<string, ResourceExecute> = {
 	customer: executeCustomer,
 	customerDomain: executeCustomerDomain,
 	customerIp: executeCustomerIp,
+	imAlertSource: executeImAlertSource,
+	imEscalationTier: executeImEscalationTier,
 	imIncident: executeImIncident,
 	imOnCall: executeImOnCall,
+	imOutboundIntegration: executeImOutboundIntegration,
+	imRoutingRule: executeImRoutingRule,
 	imSchedule: executeImSchedule,
+	imService: executeImService,
 	imTeam: executeImTeam,
 	incident: executeIncident,
 	maintenanceWindow: executeMaintenanceWindow,
@@ -112,7 +127,7 @@ export class Uptimeify implements INodeType {
 		// `UptimeifyTools.node.ts`. Has to be a plain string literal (not built at runtime) for
 		// n8n-nodes-base/node-class-description-missing-subtitle to recognize it.
 		subtitle:
-			'={{({"asn_lookup":"ASN Lookup","assign":"Assign to Monitor","bulk":"Bulk Action","changeStatus":"Change Status","check_dns":"Check DNS","check_ssl":"Check SSL","create":"Create","createOverride":"Create Override","delete":"Delete","dkim_check":"DKIM Check","dmarc_check":"DMARC Check","dns_propagation":"DNS Propagation","dnsbl_check":"DNSBL Check","domain_expiry":"Domain Expiry","get":"Get","getAlertHistory":"Get Alert History","getAll":"Get Many","getCheckHistory":"Get Check History","getIncidentHistory":"Get Incident History","getSmsUsage":"Get SMS Usage","getUptimeStats":"Get Uptime Stats","hsts_check":"HSTS Check","http_headers":"HTTP Headers","ingestEvent":"Ingest Event","ip_geolocation":"IP Geolocation","mx_lookup":"MX Lookup","ping_test":"Ping Test","port_check":"Port Check","redirect_check":"Redirect Check","remove":"Remove From Monitor","resolve":"Resolve","response_time":"Response Time","reverse_dns":"Reverse DNS","spf_check":"SPF Check","test":"Test","triggerCheck":"Trigger Check","update":"Update","updateStatus":"Update Status","website_status":"Website Status","whois":"WHOIS"})[$parameter["operation"]] + ": " + ({"customer":"Customer","customerDomain":"Customer Domain","customerIp":"Customer IP","imIncident":"Incident Management: Incident","imOnCall":"Incident Management: On-Call","imSchedule":"Incident Management: Schedule","imTeam":"Incident Management: Team","incident":"Incident","maintenanceWindow":"Maintenance Window","monitor":"Monitor","networkDiagnostics":"Network Diagnostic","notificationChannel":"Notification Channel","statusPage":"Status Page","tag":"Tag","website":"Website"})[$parameter["resource"]]}}',
+			'={{({"acknowledge":"Acknowledge","addMember":"Add Member","addResponder":"Add Responder","asn_lookup":"ASN Lookup","assign":"Assign to Monitor","assignRole":"Assign Role","bulk":"Bulk Action","changeStatus":"Change Status","check_dns":"Check DNS","check_ssl":"Check SSL","comment":"Add Comment","create":"Create","createOverride":"Create Override","delete":"Delete","deleteOverride":"Delete Override","dkim_check":"DKIM Check","dmarc_check":"DMARC Check","dns_propagation":"DNS Propagation","dnsbl_check":"DNSBL Check","domain_expiry":"Domain Expiry","escalate":"Escalate","get":"Get","getAlertHistory":"Get Alert History","getAll":"Get Many","getCheckHistory":"Get Check History","getEscalations":"Get Escalation Tiers","getForTeam":"Get for Team","getHistory":"Get Delivery History","getIncidentHistory":"Get Incident History","getOverrides":"Get Overrides","getSmsUsage":"Get SMS Usage","getTimeline":"Get Timeline","getUptimeStats":"Get Uptime Stats","hsts_check":"HSTS Check","http_headers":"HTTP Headers","ingestEvent":"Ingest Event","ip_geolocation":"IP Geolocation","merge":"Merge","mx_lookup":"MX Lookup","ping_test":"Ping Test","port_check":"Port Check","postStatusPageUpdate":"Post Status Page Update","previewOccurrences":"Preview Occurrences","redirect_check":"Redirect Check","remove":"Remove From Monitor","removeMember":"Remove Member","resolve":"Resolve","response_time":"Response Time","retryDelivery":"Retry Delivery","reverse_dns":"Reverse DNS","sendTestAlert":"Send Test Alert","setBridge":"Set Conference Link","setClassification":"Set Classification","setService":"Set Service","setSeverity":"Set Severity","snooze":"Snooze","spf_check":"SPF Check","test":"Test","triggerCheck":"Trigger Check","update":"Update","updateMember":"Update Member","updateStatus":"Update Status","website_status":"Website Status","whois":"WHOIS"})[$parameter["operation"]] + ": " + ({"customer":"Customer","customerDomain":"Customer Domain","customerIp":"Customer IP","imAlertSource":"Incident Management: Alert Source","imEscalationTier":"Incident Management: Escalation Tier","imIncident":"Incident Management: Incident","imOnCall":"Incident Management: On-Call","imOutboundIntegration":"Incident Management: Outbound Integration","imRoutingRule":"Incident Management: Routing Rule","imSchedule":"Incident Management: Schedule","imService":"Incident Management: Service","imTeam":"Incident Management: Team","incident":"Incident","maintenanceWindow":"Maintenance Window","monitor":"Monitor","networkDiagnostics":"Network Diagnostic","notificationChannel":"Notification Channel","statusPage":"Status Page","tag":"Tag","website":"Website"})[$parameter["resource"]]}}',
 		description: 'Manage monitors, incidents and status pages in Uptimeify',
 		defaults: { name: 'Uptimeify' },
 		usableAsTool: true,
@@ -130,9 +145,14 @@ export class Uptimeify implements INodeType {
 					{ name: 'Customer Domain', value: 'customerDomain' },
 					{ name: 'Customer IP', value: 'customerIp' },
 					{ name: 'Incident', value: 'incident' },
+					{ name: 'Incident Management: Alert Source', value: 'imAlertSource' },
+					{ name: 'Incident Management: Escalation Tier', value: 'imEscalationTier' },
 					{ name: 'Incident Management: Incident', value: 'imIncident' },
 					{ name: 'Incident Management: On-Call', value: 'imOnCall' },
+					{ name: 'Incident Management: Outbound Integration', value: 'imOutboundIntegration' },
+					{ name: 'Incident Management: Routing Rule', value: 'imRoutingRule' },
 					{ name: 'Incident Management: Schedule', value: 'imSchedule' },
+					{ name: 'Incident Management: Service', value: 'imService' },
 					{ name: 'Incident Management: Team', value: 'imTeam' },
 					{ name: 'Maintenance Window', value: 'maintenanceWindow' },
 					{ name: 'Monitor', value: 'monitor' },
@@ -148,9 +168,14 @@ export class Uptimeify implements INodeType {
 			...customerDomainDescription,
 			...customerIpDescription,
 			...incidentDescription,
+			...imAlertSourceDescription,
+			...imEscalationTierDescription,
 			...imIncidentDescription,
 			...imOnCallDescription,
+			...imOutboundIntegrationDescription,
+			...imRoutingRuleDescription,
 			...imScheduleDescription,
+			...imServiceDescription,
 			...imTeamDescription,
 			...maintenanceWindowDescription,
 			...monitorDescription,

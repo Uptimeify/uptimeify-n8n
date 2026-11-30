@@ -1,7 +1,8 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { returnAllProperties } from '../../shared/descriptions';
+import { returnAllProperties, teamLocator } from '../../shared/descriptions';
 
 const show = (operation: string) => ({ resource: ['imSchedule'], operation: [operation] });
+const showMany = (operations: string[]) => ({ resource: ['imSchedule'], operation: operations });
 
 export const imScheduleDescription: INodeProperties[] = [
 	{
@@ -13,11 +14,49 @@ export const imScheduleDescription: INodeProperties[] = [
 			'Requires an organization-wide API token and an organization with Incident Management enabled',
 		displayOptions: { show: { resource: ['imSchedule'] } },
 		options: [
+			{ name: 'Create', value: 'create', action: 'Create a schedule' },
 			{ name: 'Create Override', value: 'createOverride', action: 'Create a schedule override' },
+			{ name: 'Delete', value: 'delete', action: 'Delete a schedule' },
+			{ name: 'Delete Override', value: 'deleteOverride', action: 'Delete a schedule override' },
+			{ name: 'Get', value: 'get', action: 'Get a schedule' },
 			{ name: 'Get Many', value: 'getAll', action: 'Get many schedules' },
+			{ name: 'Get Overrides', value: 'getOverrides', action: 'Get the overrides of a schedule' },
+			{ name: 'Update', value: 'update', action: 'Update a schedule' },
 		],
 		default: 'getAll',
 	},
+
+	{ ...teamLocator, displayOptions: { show: show('create') } },
+	{
+		displayName: 'Tier ID',
+		name: 'tierId',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 0,
+		required: true,
+		description: 'An escalation tier of this team',
+		displayOptions: { show: show('create') },
+	},
+	{
+		displayName: 'Name',
+		name: 'name',
+		type: 'string',
+		default: '',
+		required: true,
+		description: 'At most 120 characters',
+		displayOptions: { show: show('create') },
+	},
+	{
+		displayName: 'Timezone',
+		name: 'timezone',
+		type: 'string',
+		default: '',
+		required: true,
+		placeholder: 'e.g. Europe/Berlin',
+		description: 'IANA time zone',
+		displayOptions: { show: show('create') },
+	},
+
 	{
 		displayName: 'Schedule ID',
 		name: 'scheduleId',
@@ -25,7 +64,58 @@ export const imScheduleDescription: INodeProperties[] = [
 		typeOptions: { minValue: 1 },
 		default: 0,
 		required: true,
-		displayOptions: { show: show('createOverride') },
+		displayOptions: {
+			show: showMany([
+				'createOverride',
+				'delete',
+				'deleteOverride',
+				'get',
+				'getOverrides',
+				'update',
+			]),
+		},
+	},
+	{
+		displayName: 'Override ID',
+		name: 'overrideId',
+		type: 'number',
+		typeOptions: { minValue: 1 },
+		default: 0,
+		required: true,
+		displayOptions: { show: show('deleteOverride') },
+	},
+	{
+		displayName: 'Update Fields',
+		name: 'updateFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: show('update') },
+		options: [
+			{
+				displayName: 'Effective From',
+				name: 'effectiveFrom',
+				type: 'dateTime',
+				default: '',
+				description: 'The schedule applies from this time on',
+			},
+			{
+				displayName: 'Effective Until',
+				name: 'effectiveUntil',
+				type: 'dateTime',
+				default: '',
+				description: 'The schedule stops applying at this time',
+			},
+			{ displayName: 'Name', name: 'name', type: 'string', default: '' },
+			{
+				displayName: 'Timezone',
+				name: 'timezone',
+				type: 'string',
+				default: '',
+				placeholder: 'e.g. Europe/Berlin',
+				description: 'IANA time zone',
+			},
+		],
 	},
 	{
 		displayName: 'User ID',
