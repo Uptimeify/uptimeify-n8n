@@ -98,6 +98,9 @@ export async function uptimeifyApiRequest(
 		method,
 		url: `${baseUrl}${path}`,
 		qs: cleanQuery(qs),
+		// The default (`indices`) sends `status[0]=a`, which the API's query parser reads as a key
+		// named `status[0]` and ignores. Repeated keys (`status=a&status=b`) are what it expects.
+		arrayFormat: 'repeat',
 		headers: { Accept: 'application/json' },
 		json: true,
 	};
