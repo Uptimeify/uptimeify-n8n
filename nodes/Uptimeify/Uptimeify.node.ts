@@ -240,7 +240,7 @@ export class Uptimeify implements INodeType {
 
 						hint =
 							retryAfter === undefined
-								? 'The rate limit was reached. With an API token the limit is 60 calls per minute per diagnostic for the organization; without one it is 8 to 30 per minute per diagnostic, counted per IP.'
+								? 'The rate limit was reached. The limit is 60 calls per minute per diagnostic for your organization.'
 								: `The rate limit was reached. Retry in ${retryAfter} seconds.`;
 					}
 

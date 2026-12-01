@@ -9,12 +9,11 @@ Fixes for the n8n verification review.
 - **Network Diagnostics** now calls Uptimeify's public diagnostics REST API
   (`GET https://uptimeify.io/api/tools/...`) instead of the MCP endpoint. All 20 operations, their
   fields and their output stay the same.
-- **Network Diagnostics** sends the credential's API token (`Authorization: Bearer ...`) whenever
-  one is set, so calls count against the organization's limit of 60 per minute per diagnostic
-  instead of the per-IP limit. A 401 (token invalid, revoked or expired) fails with "API token
-  invalid or revoked"; a 429 states the seconds from `Retry-After`. Requires an Uptimeify version
-  that accepts tokens on the diagnostics API; older versions ignore the header and apply the
-  per-IP limit (8 to 30 per minute per diagnostic).
+- **Network Diagnostics** always sends the credential's API token (`Authorization: Bearer ...`),
+  so calls count against the organization's limit of 60 per minute per diagnostic instead of the
+  per-IP limit. A 401 (token invalid, revoked or expired) fails with "API token invalid or
+  revoked"; a 429 states the seconds from `Retry-After`. Requires an Uptimeify version that accepts
+  tokens on the diagnostics API; older versions ignore the header and apply the per-IP limit.
 - The **Uptimeify** node is now version 1.1. In version 1.1, **Incident Management: Incident >
   Create** no longer offers **Escalation Policy ID**: escalation policies were removed from
   Uptimeify (incidents escalate along the team's escalation tiers) and the API ignores the field.

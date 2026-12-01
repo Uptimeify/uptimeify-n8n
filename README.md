@@ -118,13 +118,11 @@ else is acknowledged without a run.
 ## Network Diagnostics
 
 The Network Diagnostics resource of the **Uptimeify** node runs the 20 network checks against
-Uptimeify's diagnostics REST API (`GET https://uptimeify.io/api/tools/...`). With the credential's
-API token (sent as `Authorization: Bearer ...` whenever one is set) the limit is 60 calls per
-minute per diagnostic for your organization; Port Check counts one call per port. Without a token
-the calls are anonymous and limited per IP (8 to 30 per minute per diagnostic). An invalid,
-revoked or expired token fails with "API token invalid or revoked" (there is no anonymous
-fallback). On a 429 the error states the seconds from `Retry-After`; otherwise it states the limits
-above.
+Uptimeify's diagnostics REST API (`GET https://uptimeify.io/api/tools/...`), always with the
+credential's API token (`Authorization: Bearer ...`). The limit is 60 calls per minute per
+diagnostic for your organization; Port Check counts one call per port. An invalid, revoked or
+expired token fails with "API token invalid or revoked". On a 429 the error states the seconds from
+`Retry-After`; otherwise it states the limit above.
 
 ## Notes
 

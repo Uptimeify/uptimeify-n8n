@@ -1,19 +1,11 @@
-import type { IDataObject, IExecuteFunctions, IHttpRequestOptions } from 'n8n-workflow';
+import type { IDataObject, IHttpRequestOptions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { DIAGNOSTICS_BASE_URL, TOOL_DEFINITIONS } from '../../shared/diagnostics';
 import type { ResourceExecute } from '../../shared/types';
 
-// The host is fixed (see `DIAGNOSTICS_BASE_URL`), independent of the credential's Base URL. The
-// endpoints also answer anonymously, but with the credential's API token they count against the
-// organization (60 calls per minute per diagnostic) instead of the caller's IP. So the token goes
-// along whenever one is configured; only a credential without a token sends no header. An invalid
-// token is answered with 401, never with an anonymous fallback.
-/** The token field is required, so this is false only for a token cleared to blank. */
-async function hasApiToken(this: IExecuteFunctions): Promise<boolean> {
-	const { apiToken } = await this.getCredentials('uptimeifyApi');
-	return typeof apiToken === 'string' && apiToken.trim() !== '';
-}
-
+// The host is fixed (see `DIAGNOSTICS_BASE_URL`), independent of the credential's Base URL. Calls
+// carry the credential's API token (a required field), so they count against the organization
+// (60 calls per minute per diagnostic). An invalid token is answered with 401.
 export const executeNetworkDiagnostics: ResourceExecute = async function (
 	this,
 	operation,
@@ -57,11 +49,11 @@ export const executeNetworkDiagnostics: ResourceExecute = async function (
 		json: true,
 	};
 
-	const response = (
-		!(await hasApiToken.call(this))
-			? await this.helpers.httpRequest(options)
-			: await this.helpers.httpRequestWithAuthentication.call(this, 'uptimeifyApi', options)
-	) as unknown;
+	const response = (await this.helpers.httpRequestWithAuthentication.call(
+		this,
+		'uptimeifyApi',
+		options,
+	)) as unknown;
 
 	if (Array.isArray(response)) return { items: response as IDataObject[] };
 
