@@ -28,11 +28,9 @@ The Uptimeify and Uptimeify Trigger nodes need an API token. Create one in Uptim
 The token is shown once, on creation. Set **Base URL** only if you reach Uptimeify under your own
 white-label domain; it defaults to `https://uptimeify.io`.
 
-The **Network Diagnostics** resource still requires this credential to be configured on the node,
-the same as every other resource, even though its requests are sent unauthenticated to the public
-`uptimeify.io` endpoint and ignore the credential's Base URL. Don't be surprised that an apparently
-anonymous check still needs a token configured — n8n requires every operation on the node to have
-a credential attached, whether or not that particular request actually uses it.
+The **Network Diagnostics** resource uses this credential too: its requests go to the diagnostics
+API on `uptimeify.io` with the API token as a Bearer header, so they count against your
+organization's limit instead of your IP. They ignore the credential's Base URL.
 
 ## Operations
 
@@ -119,11 +117,14 @@ else is acknowledged without a run.
 
 ## Network Diagnostics
 
-The Network Diagnostics resource of the **Uptimeify** node runs the 20 public network checks
-against Uptimeify's public diagnostics REST API (`GET https://uptimeify.io/api/tools/...`). Rate
-limits are counted per IP: 8 to 30 requests per minute per diagnostic.
-When a 429 response tells the node how many seconds remain until the window resets, the error
-message states that number; otherwise it states the published limits above.
+The Network Diagnostics resource of the **Uptimeify** node runs the 20 network checks against
+Uptimeify's diagnostics REST API (`GET https://uptimeify.io/api/tools/...`). With the credential's
+API token (sent as `Authorization: Bearer ...` whenever one is set) the limit is 60 calls per
+minute per diagnostic for your organization; Port Check counts one call per port. Without a token
+the calls are anonymous and limited per IP (8 to 30 per minute per diagnostic). An invalid,
+revoked or expired token fails with "API token invalid or revoked" (there is no anonymous
+fallback). On a 429 the error states the seconds from `Retry-After`; otherwise it states the limits
+above.
 
 ## Notes
 

@@ -1,12 +1,19 @@
-import type { IDataObject } from 'n8n-workflow';
+import type { IDataObject, IExecuteFunctions, IHttpRequestOptions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 import { DIAGNOSTICS_BASE_URL, TOOL_DEFINITIONS } from '../../shared/diagnostics';
 import type { ResourceExecute } from '../../shared/types';
 
-// Deliberately unauthenticated: the diagnostics endpoints are public and credential-free, and
-// `DIAGNOSTICS_BASE_URL` is a fixed host (see the comment on it in `shared/diagnostics.ts`) - not
-// derived from the node's credential, so this uses the plain `httpRequest` helper rather than the
-// authenticated transport helper the other resources use, and ignores the credential's Base URL.
+// The host is fixed (see `DIAGNOSTICS_BASE_URL`), independent of the credential's Base URL. The
+// endpoints also answer anonymously, but with the credential's API token they count against the
+// organization (60 calls per minute per diagnostic) instead of the caller's IP. So the token goes
+// along whenever one is configured; only a credential without a token sends no header. An invalid
+// token is answered with 401, never with an anonymous fallback.
+/** The token field is required, so this is false only for a token cleared to blank. */
+async function hasApiToken(this: IExecuteFunctions): Promise<boolean> {
+	const { apiToken } = await this.getCredentials('uptimeifyApi');
+	return typeof apiToken === 'string' && apiToken.trim() !== '';
+}
+
 export const executeNetworkDiagnostics: ResourceExecute = async function (
 	this,
 	operation,
@@ -42,13 +49,19 @@ export const executeNetworkDiagnostics: ResourceExecute = async function (
 		qs[argument.param ?? argument.key] = String(value);
 	}
 
-	const response = (await this.helpers.httpRequest({
+	const options: IHttpRequestOptions = {
 		method: 'GET',
 		url: `${DIAGNOSTICS_BASE_URL}/${tool.endpoint}`,
 		qs,
 		headers: { Accept: 'application/json' },
 		json: true,
-	})) as unknown;
+	};
+
+	const response = (
+		!(await hasApiToken.call(this))
+			? await this.helpers.httpRequest(options)
+			: await this.helpers.httpRequestWithAuthentication.call(this, 'uptimeifyApi', options)
+	) as unknown;
 
 	if (Array.isArray(response)) return { items: response as IDataObject[] };
 

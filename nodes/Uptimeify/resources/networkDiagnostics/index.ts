@@ -24,7 +24,7 @@ function buildArgumentProperties(): INodeProperties[] {
 export const networkDiagnosticsDescription: INodeProperties[] = [
 	{
 		displayName:
-			"This node still needs an Uptimeify credential configured, the same as every other resource. However, Network Diagnostics requests are sent unauthenticated to Uptimeify's public diagnostics API on uptimeify.io and ignore the credential's Base URL.",
+			"Network Diagnostics requests go to Uptimeify's diagnostics API on uptimeify.io with the API token from the credential, so they count against your organization's limit (60 calls per minute per diagnostic) instead of your IP. The credential's Base URL is not used here.",
 		name: 'networkDiagnosticsNotice',
 		type: 'notice',
 		default: '',

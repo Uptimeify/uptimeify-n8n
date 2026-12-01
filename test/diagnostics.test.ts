@@ -11,8 +11,13 @@ import { DIAGNOSTICS_BASE_URL, TOOL_DEFINITIONS } from '../nodes/Uptimeify/share
 import { Uptimeify } from '../nodes/Uptimeify/Uptimeify.node';
 
 describe('Uptimeify.execute - network diagnostics over REST', () => {
-	function run(params: Record<string, unknown>, body: unknown = { ok: true }) {
+	function run(
+		params: Record<string, unknown>,
+		body: unknown = { ok: true },
+		apiToken = 'wsm_test',
+	) {
 		const calls: IHttpRequestOptions[] = [];
+		const authenticated: string[] = [];
 		const node: INode = {
 			id: '1',
 			name: 'Uptimeify',
@@ -26,15 +31,21 @@ describe('Uptimeify.execute - network diagnostics over REST', () => {
 			getNode: () => node,
 			getNodeParameter: (name: string) => ({ resource: 'networkDiagnostics', ...params })[name],
 			continueOnFail: () => false,
+			getCredentials: async () => ({ apiToken, baseUrl: 'https://custom.example' }),
 			helpers: {
 				httpRequest: async (options: IHttpRequestOptions) => {
+					calls.push(options);
+					return body;
+				},
+				httpRequestWithAuthentication: async (credential: string, options: IHttpRequestOptions) => {
+					authenticated.push(credential);
 					calls.push(options);
 					return body;
 				},
 			},
 		} as unknown as IExecuteFunctions;
 
-		return { calls, result: new Uptimeify().execute.call(context) };
+		return { calls, authenticated, result: new Uptimeify().execute.call(context) };
 	}
 
 	it('sends a GET to the public diagnostics endpoint with the arguments as query parameters', async () => {
@@ -65,6 +76,32 @@ describe('Uptimeify.execute - network diagnostics over REST', () => {
 		expect(ping.calls[0].qs).toEqual({ host: 'example.com' });
 	});
 
+	it('sends the credential token (Bearer, via the credential) when one is configured', async () => {
+		const { calls, authenticated, result } = run({
+			operation: 'whois',
+			whois_domain: 'example.com',
+		});
+		await result;
+
+		expect(authenticated).toEqual(['uptimeifyApi']);
+		// Fixed host, the credential's Base URL is not used for diagnostics.
+		expect(calls[0].url).toBe('https://uptimeify.io/api/tools/whois-lookup');
+		expect(calls[0].headers?.Authorization).toBeUndefined();
+	});
+
+	it('sends no Authorization header when the credential has no token', async () => {
+		const { calls, authenticated, result } = run(
+			{ operation: 'whois', whois_domain: 'example.com' },
+			{ ok: true },
+			'  ',
+		);
+		await result;
+
+		expect(authenticated).toEqual([]);
+		expect(calls).toHaveLength(1);
+		expect(calls[0].headers?.Authorization).toBeUndefined();
+	});
+
 	it('gives every diagnostic a REST endpoint and never targets /mcp', () => {
 		for (const tool of TOOL_DEFINITIONS) {
 			expect(tool.endpoint).toMatch(/^[a-z-]+$/);
@@ -88,6 +125,7 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 	function createExecuteContext(
 		httpRequest: () => Promise<never>,
 		continueOnFail: boolean,
+		apiToken = '',
 	): IExecuteFunctions {
 		const node = createFakeNode();
 		const params: Record<string, unknown> = {
@@ -101,7 +139,8 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 			getNode: () => node,
 			getNodeParameter: (name: string) => params[name],
 			continueOnFail: () => continueOnFail,
-			helpers: { httpRequest },
+			getCredentials: async () => ({ apiToken }),
+			helpers: { httpRequest, httpRequestWithAuthentication: httpRequest },
 		};
 
 		return fakeContext as unknown as IExecuteFunctions;
@@ -129,13 +168,55 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 		expect(result[0][0].json.error).toBe('The rate limit was reached. Retry in 42 seconds.');
 	});
 
+	it('names the seconds from the Retry-After header in token mode', async () => {
+		const context = createExecuteContext(
+			() =>
+				Promise.reject({
+					response: {
+						status: 429,
+						headers: { 'retry-after': '17' },
+						data: { data: { code: 'rateLimited' } },
+					},
+				}),
+			true,
+			'wsm_test',
+		);
+
+		const result = await new Uptimeify().execute.call(context);
+
+		expect(result[0][0].json.error).toBe('The rate limit was reached. Retry in 17 seconds.');
+	});
+
+	it('reports an invalid or revoked token on 401', async () => {
+		const unauthorized = () =>
+			Promise.reject({ response: { status: 401, data: { data: { code: 'unauthorized' } } } });
+
+		const soft = await new Uptimeify().execute.call(
+			createExecuteContext(unauthorized, true, 'wsm_revoked'),
+		);
+		expect(soft[0][0].json.error).toBe(
+			'API token invalid or revoked. Check the API Token on the Uptimeify API credential.',
+		);
+
+		let caught: unknown;
+		try {
+			await new Uptimeify().execute.call(createExecuteContext(unauthorized, false, 'wsm_revoked'));
+		} catch (error) {
+			caught = error;
+		}
+		expect(caught).toBeInstanceOf(NodeApiError);
+		expect((caught as NodeApiError).message).toBe(
+			'API token invalid or revoked. Check the API Token on the Uptimeify API credential.',
+		);
+	});
+
 	it('states the published limits when the endpoint returns no retryAfter', async () => {
 		const context = createExecuteContext(() => Promise.reject(rateLimitError()), true);
 
 		const result = await new Uptimeify().execute.call(context);
 
 		expect(result[0][0].json.error).toBe(
-			'The rate limit was reached. The limits are 8 to 30 requests per minute per diagnostic, counted per IP.',
+			'The rate limit was reached. With an API token the limit is 60 calls per minute per diagnostic for the organization; without one it is 8 to 30 per minute per diagnostic, counted per IP.',
 		);
 	});
 

@@ -74,13 +74,19 @@ function extractStatusCode(error: unknown): number | undefined {
 	return typeof response.status === 'number' ? response.status : undefined;
 }
 
-/** On a 429, the endpoint's JSON body - parsed by Axios into `error.response.data` - carries the
- *  wait hint as `retryAfter`. */
+/** On a 429 the wait is in the `Retry-After` header (seconds); older responses only carried it as
+ *  `retryAfter` in the JSON body, parsed by Axios into `error.response.data`. */
 function extractRetryAfter(error: unknown): number | undefined {
 	if (!isRecord(error)) return undefined;
 
 	const response = error.response;
 	if (!isRecord(response)) return undefined;
+
+	const headers = response.headers;
+	if (isRecord(headers)) {
+		const header = Number(headers['retry-after']);
+		if (Number.isFinite(header) && header >= 0) return header;
+	}
 
 	const data = response.data;
 	if (!isRecord(data)) return undefined;
@@ -224,16 +230,27 @@ export class Uptimeify implements INodeType {
 				if (resource === 'networkDiagnostics') {
 					const statusCode = extractStatusCode(error);
 
-					if (statusCode === 429) {
+					let hint: string | undefined;
+
+					if (statusCode === 401) {
+						hint =
+							'API token invalid or revoked. Check the API Token on the Uptimeify API credential.';
+					} else if (statusCode === 429) {
 						const retryAfter = extractRetryAfter(error);
 
-						const hint =
+						hint =
 							retryAfter === undefined
-								? 'The rate limit was reached. The limits are 8 to 30 requests per minute per diagnostic, counted per IP.'
+								? 'The rate limit was reached. With an API token the limit is 60 calls per minute per diagnostic for the organization; without one it is 8 to 30 per minute per diagnostic, counted per IP.'
 								: `The rate limit was reached. Retry in ${retryAfter} seconds.`;
+					}
 
+					if (hint !== undefined) {
 						if (!this.continueOnFail()) {
-							throw new NodeApiError(this.getNode(), error as JsonObject, { description: hint });
+							throw new NodeApiError(
+								this.getNode(),
+								error as JsonObject,
+								statusCode === 401 ? { message: hint } : { description: hint },
+							);
 						}
 
 						returnData.push({ json: { error: hint }, pairedItem: { item: i } });

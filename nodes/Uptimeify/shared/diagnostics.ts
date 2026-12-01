@@ -1,7 +1,7 @@
 /**
- * Uptimeify's public, anonymous diagnostics REST API (`GET /api/tools/<endpoint>`), the same
- * endpoints the free tools on uptimeify.io use. Fixed to the canonical host, independent of the
- * credential's Base URL, because the endpoints need no credential and are rate-limited per IP.
+ * Uptimeify's diagnostics REST API (`GET /api/tools/<endpoint>`), the same endpoints the free
+ * tools on uptimeify.io use. Fixed to the canonical host, independent of the credential's Base URL.
+ * Anonymous calls are limited per IP; with an API token the limit is per organization.
  */
 export const DIAGNOSTICS_BASE_URL = 'https://uptimeify.io/api/tools';
 
