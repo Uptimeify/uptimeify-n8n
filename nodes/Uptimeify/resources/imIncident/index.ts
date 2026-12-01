@@ -106,8 +106,30 @@ export const imIncidentDescription: INodeProperties[] = [
 		type: 'collection',
 		placeholder: 'Add Field',
 		default: {},
-		displayOptions: { show: show('create') },
+		displayOptions: { show: { ...show('create'), '@version': [{ _cnd: { gte: 1.1 } }] } },
 		options: [{ ...customerLocator, required: false }],
+	},
+	{
+		// Version 1 keeps the field so existing workflows load unchanged. The API dropped escalation
+		// policies (escalation follows the team's tiers) and ignores it; execute.ts no longer sends it.
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: { show: { ...show('create'), '@version': [1] } },
+		options: [
+			{ ...customerLocator, required: false },
+			{
+				displayName: 'Escalation Policy ID',
+				name: 'escalationPolicyId',
+				type: 'number',
+				typeOptions: { minValue: 1 },
+				default: 1,
+				description:
+					"No longer used: Uptimeify escalates along the team's escalation tiers and ignores this value",
+			},
+		],
 	},
 
 	{

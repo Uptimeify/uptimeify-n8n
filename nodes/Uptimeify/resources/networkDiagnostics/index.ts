@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { TOOL_DEFINITIONS } from '../../shared/mcp';
+import { TOOL_DEFINITIONS } from '../../shared/diagnostics';
 
 function buildArgumentProperties(): INodeProperties[] {
 	const properties: INodeProperties[] = [];
@@ -24,7 +24,7 @@ function buildArgumentProperties(): INodeProperties[] {
 export const networkDiagnosticsDescription: INodeProperties[] = [
 	{
 		displayName:
-			"This node still needs an Uptimeify credential configured, the same as every other resource. However, Network Diagnostics requests are sent unauthenticated to the public uptimeify.io endpoint and ignore the credential's Base URL.",
+			"This node still needs an Uptimeify credential configured, the same as every other resource. However, Network Diagnostics requests are sent unauthenticated to Uptimeify's public diagnostics API on uptimeify.io and ignore the credential's Base URL.",
 		name: 'networkDiagnosticsNotice',
 		type: 'notice',
 		default: '',

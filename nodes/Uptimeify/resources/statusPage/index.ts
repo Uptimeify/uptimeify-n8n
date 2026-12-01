@@ -108,7 +108,8 @@ export const statusPageDescription: INodeProperties[] = [
 				type: 'string',
 				typeOptions: { password: true },
 				default: '',
-				description: 'At least 8 characters. Required when switching to Password Protected, unless the page already has a password.',
+				description:
+					'At least 8 characters. Required when switching to Password Protected, unless the page already has a password.',
 			},
 			{ displayName: 'Description', name: 'description', type: 'string', default: '' },
 			{ displayName: 'Is Published', name: 'isPublished', type: 'boolean', default: true },

@@ -37,6 +37,8 @@ export const executeImIncident: ResourceExecute = async function (this, operatio
 
 	if (operation === 'create') {
 		const additional = this.getNodeParameter('additionalFields', itemIndex) as IDataObject;
+		// Only version 1 offers it, and the API ignores it since escalation policies were removed.
+		delete additional.escalationPolicyId;
 
 		if (typeof additional.customerId === 'object' && additional.customerId !== null) {
 			additional.customerId = (additional.customerId as { value?: string }).value;

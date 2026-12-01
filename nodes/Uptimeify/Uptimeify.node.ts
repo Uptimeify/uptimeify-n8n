@@ -117,15 +117,16 @@ export class Uptimeify implements INodeType {
 		name: 'uptimeify',
 		icon: { light: 'file:../../icons/uptimeify.svg', dark: 'file:../../icons/uptimeify.dark.svg' },
 		group: ['input'],
-		version: 1,
+		// 1.1: Incident Management: Incident > Create no longer offers Escalation Policy ID (the API
+		// dropped escalation policies and ignores the field). Version 1 keeps showing it.
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		// `$parameter["operation"]`/`$parameter["resource"]` resolve to their `value`s (e.g.
 		// `getAll`/`imSchedule`), not their `name`s, so the default subtitle behaviour would show
 		// those raw values on the canvas. These inline lookups show the human-readable names
 		// instead, without changing the operation/resource values themselves. The operation lookup
-		// also covers the Network Diagnostics tool names (`asn_lookup`, `check_ssl`, ...) - this
-		// replaces the equivalent lookup that used to live in the now-removed
-		// `UptimeifyTools.node.ts`. Has to be a plain string literal (not built at runtime) for
-		// n8n-nodes-base/node-class-description-missing-subtitle to recognize it.
+		// also covers the Network Diagnostics operation values (`asn_lookup`, `check_ssl`, ...).
+		// Has to be a plain string literal (not built at runtime) for n8n-nodes-base/node-class-description-missing-subtitle to recognize it.
 		subtitle:
 			'={{({"acknowledge":"Acknowledge","addMember":"Add Member","addResponder":"Add Responder","asn_lookup":"ASN Lookup","assign":"Assign to Monitor","assignRole":"Assign Role","bulk":"Bulk Action","changeStatus":"Change Status","check_dns":"Check DNS","check_ssl":"Check SSL","comment":"Add Comment","create":"Create","createOverride":"Create Override","delete":"Delete","deleteOverride":"Delete Override","dkim_check":"DKIM Check","dmarc_check":"DMARC Check","dns_propagation":"DNS Propagation","dnsbl_check":"DNSBL Check","domain_expiry":"Domain Expiry","escalate":"Escalate","get":"Get","getAlertHistory":"Get Alert History","getAll":"Get Many","getCheckHistory":"Get Check History","getEscalations":"Get Escalation Tiers","getForTeam":"Get for Team","getHistory":"Get Delivery History","getIncidentHistory":"Get Incident History","getOverrides":"Get Overrides","getSmsUsage":"Get SMS Usage","getTimeline":"Get Timeline","getUptimeStats":"Get Uptime Stats","hsts_check":"HSTS Check","http_headers":"HTTP Headers","ingestEvent":"Ingest Event","ip_geolocation":"IP Geolocation","merge":"Merge","mx_lookup":"MX Lookup","ping_test":"Ping Test","port_check":"Port Check","postStatusPageUpdate":"Post Status Page Update","previewOccurrences":"Preview Occurrences","redirect_check":"Redirect Check","remove":"Remove From Monitor","removeMember":"Remove Member","resolve":"Resolve","response_time":"Response Time","retryDelivery":"Retry Delivery","reverse_dns":"Reverse DNS","sendTestAlert":"Send Test Alert","setBridge":"Set Conference Link","setClassification":"Set Classification","setService":"Set Service","setSeverity":"Set Severity","snooze":"Snooze","spf_check":"SPF Check","test":"Test","triggerCheck":"Trigger Check","update":"Update","updateMember":"Update Member","updateStatus":"Update Status","website_status":"Website Status","whois":"WHOIS"})[$parameter["operation"]] + ": " + ({"customer":"Customer","customerDomain":"Customer Domain","customerIp":"Customer IP","imAlertSource":"Incident Management: Alert Source","imEscalationTier":"Incident Management: Escalation Tier","imIncident":"Incident Management: Incident","imOnCall":"Incident Management: On-Call","imOutboundIntegration":"Incident Management: Outbound Integration","imRoutingRule":"Incident Management: Routing Rule","imSchedule":"Incident Management: Schedule","imService":"Incident Management: Service","imTeam":"Incident Management: Team","incident":"Incident","maintenanceWindow":"Maintenance Window","monitor":"Monitor","networkDiagnostics":"Network Diagnostic","notificationChannel":"Notification Channel","statusPage":"Status Page","tag":"Tag","website":"Website"})[$parameter["resource"]]}}',
 		description: 'Manage monitors, incidents and status pages in Uptimeify',
@@ -228,7 +229,7 @@ export class Uptimeify implements INodeType {
 
 						const hint =
 							retryAfter === undefined
-								? 'The rate limit was reached. The limits are 120 requests per minute overall and 15 to 30 per minute per tool, counted per IP.'
+								? 'The rate limit was reached. The limits are 8 to 30 requests per minute per diagnostic, counted per IP.'
 								: `The rate limit was reached. Retry in ${retryAfter} seconds.`;
 
 						if (!this.continueOnFail()) {

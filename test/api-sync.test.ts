@@ -234,8 +234,19 @@ describe('option lists match the API enums', () => {
 });
 
 describe('fields the API does not accept are gone', () => {
-	it('escalationPolicyId on IM incident create', () => {
-		expect(fields(imIncidentDescription, 'escalationPolicyId')).toEqual([]);
+	it('escalationPolicyId on IM incident create, from node version 1.1 on (version 1 keeps it)', () => {
+		const collections = imIncidentDescription.filter(
+			(property) => property.name === 'additionalFields',
+		);
+		const withPolicy = collections.filter((collection) =>
+			((collection.options ?? []) as INodeProperties[]).some(
+				(option) => option.name === 'escalationPolicyId',
+			),
+		);
+
+		expect(collections).toHaveLength(2);
+		expect(withPolicy).toHaveLength(1);
+		expect(withPolicy[0].displayOptions?.show?.['@version']).toEqual([1]);
 	});
 
 	it('priority on notification channel create and update', () => {
