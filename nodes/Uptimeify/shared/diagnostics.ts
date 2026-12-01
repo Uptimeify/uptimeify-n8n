@@ -1,15 +1,17 @@
-import type { IDataObject } from 'n8n-workflow';
-
-/** `/mcp` answers only on the canonical host; a custom domain returns 404 before anything else. */
-export const MCP_ENDPOINT = 'https://uptimeify.io/mcp';
+/**
+ * Uptimeify's diagnostics REST API (`GET /api/tools/<endpoint>`), the same endpoints the free
+ * tools on uptimeify.io use. Fixed to the canonical host, independent of the credential's Base URL.
+ * Anonymous calls are limited per IP; with an API token the limit is per organization.
+ */
+export const DIAGNOSTICS_BASE_URL = 'https://uptimeify.io/api/tools';
 
 // Field names deliberately differ from n8n's `name`/`displayName`/`type` triad used by
 // `INodeProperties`. n8n-nodes-base's `node-param-default-missing` ESLint rule is a purely
 // structural AST match: any object literal with sibling `displayName`, `name` and `type` keys is
 // treated as a node parameter definition and required to carry a `default`. These objects are not
-// node parameters - they are this file's internal description of an MCP tool's arguments, later
+// node parameters - they are this file's internal description of a diagnostic's arguments, later
 // turned into real `INodeProperties` (which do set a `default`) by `buildArgumentProperties()` in
-// `UptimeifyTools.node.ts`. Renaming the fields keeps the rule from pattern-matching on them; do
+// `resources/networkDiagnostics/index.ts`. Renaming the fields keeps the rule from pattern-matching on them; do
 // not rename them back to `name`/`displayName`/`type`, or n8n's automated verification scan
 // (which ignores inline `eslint-disable` comments) rejects the package again.
 type ToolArgument = {
@@ -18,17 +20,22 @@ type ToolArgument = {
 	kind: 'string' | 'number';
 	required: boolean;
 	placeholder: string;
+	/** Query parameter name on the REST endpoint, when it differs from `key`. */
+	param?: string;
 };
 
 export type ToolDefinition = {
+	/** Operation value. Kept from 0.3.x so existing workflows keep their selected operation. */
 	value: string;
+	/** Path segment under `/api/tools/`. */
+	endpoint: string;
 	name: string;
 	description: string;
 	/**
 	 * Short verb phrase naming the thing acted on, for n8n's actions panel. Most tool
 	 * descriptions already read that way ("Resolve a domain", "Inspect a TLS certificate"), so
 	 * this is only set where the description is phrased as a clause instead ("Check whether a
-	 * site is up") - see `UptimeifyTools.node.ts`, which falls back to `description` when absent.
+	 * site is up") - see `resources/networkDiagnostics/index.ts`, which falls back to `description` when absent.
 	 */
 	action?: string;
 	args: ToolArgument[];
@@ -72,6 +79,7 @@ const query: ToolArgument = {
 	kind: 'string',
 	required: true,
 	placeholder: 'e.g. 203.0.113.10',
+	param: 'q',
 };
 
 const port = (required: boolean): ToolArgument => ({
@@ -85,19 +93,28 @@ const port = (required: boolean): ToolArgument => ({
 export const TOOL_DEFINITIONS: ToolDefinition[] = [
 	{
 		value: 'asn_lookup',
+		endpoint: 'asn-lookup',
 		name: 'ASN Lookup',
 		description: 'Look up an autonomous system',
 		args: [query],
 	},
-	{ value: 'check_dns', name: 'Check DNS', description: 'Resolve a domain', args: [domain] },
+	{
+		value: 'check_dns',
+		endpoint: 'dns-lookup',
+		name: 'Check DNS',
+		description: 'Resolve a domain',
+		args: [domain],
+	},
 	{
 		value: 'check_ssl',
+		endpoint: 'ssl-certificate-checker',
 		name: 'Check SSL',
 		description: 'Inspect a TLS certificate',
 		args: [host(), port(false)],
 	},
 	{
 		value: 'dkim_check',
+		endpoint: 'dkim-check',
 		name: 'DKIM Check',
 		description: 'Check a DKIM record',
 		args: [
@@ -113,51 +130,71 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
 	},
 	{
 		value: 'dmarc_check',
+		endpoint: 'dmarc-check',
 		name: 'DMARC Check',
 		description: 'Check a DMARC record',
 		args: [domain],
 	},
 	{
 		value: 'dns_propagation',
+		endpoint: 'dns-propagation',
 		name: 'DNS Propagation',
 		description: 'Check DNS propagation',
 		args: [domain],
 	},
 	{
 		value: 'dnsbl_check',
+		endpoint: 'dnsbl-check',
 		name: 'DNSBL Check',
 		description: 'Check an IP against blocklists',
 		args: [ip],
 	},
 	{
 		value: 'domain_expiry',
+		endpoint: 'domain-expiry',
 		name: 'Domain Expiry',
 		description: 'Check when a domain expires',
 		action: 'Check domain expiry',
 		args: [domain],
 	},
-	{ value: 'hsts_check', name: 'HSTS Check', description: 'Check the HSTS policy', args: [domain] },
+	{
+		value: 'hsts_check',
+		endpoint: 'hsts-check',
+		name: 'HSTS Check',
+		description: 'Check the HSTS policy',
+		args: [domain],
+	},
 	{
 		value: 'http_headers',
+		endpoint: 'http-headers',
 		name: 'HTTP Headers',
 		description: 'Read the response headers',
 		args: [url],
 	},
 	{
 		value: 'ip_geolocation',
+		endpoint: 'ip-geolocation',
 		name: 'IP Geolocation',
 		description: 'Locate an IP address',
 		args: [query],
 	},
-	{ value: 'mx_lookup', name: 'MX Lookup', description: 'Look up mail exchangers', args: [domain] },
+	{
+		value: 'mx_lookup',
+		endpoint: 'mx-lookup',
+		name: 'MX Lookup',
+		description: 'Look up mail exchangers',
+		args: [domain],
+	},
 	{
 		value: 'ping_test',
+		endpoint: 'ping-test',
 		name: 'Ping Test',
 		description: 'Ping a host',
 		args: [host(), port(false)],
 	},
 	{
 		value: 'port_check',
+		endpoint: 'port-checker',
 		name: 'Port Check',
 		description: 'Check whether a port answers',
 		action: 'Check a port',
@@ -165,102 +202,45 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
 	},
 	{
 		value: 'redirect_check',
+		endpoint: 'redirect-check',
 		name: 'Redirect Check',
 		description: 'Follow a redirect chain',
 		args: [url],
 	},
 	{
 		value: 'response_time',
+		endpoint: 'response-time-check',
 		name: 'Response Time',
 		description: 'Measure the response time',
 		args: [url],
 	},
 	{
 		value: 'reverse_dns',
+		endpoint: 'reverse-dns-lookup',
 		name: 'Reverse DNS',
 		description: 'Resolve an IP to a hostname',
 		args: [ip],
 	},
-	{ value: 'spf_check', name: 'SPF Check', description: 'Check an SPF record', args: [domain] },
+	{
+		value: 'spf_check',
+		endpoint: 'spf-check',
+		name: 'SPF Check',
+		description: 'Check an SPF record',
+		args: [domain],
+	},
 	{
 		value: 'website_status',
+		endpoint: 'website-status',
 		name: 'Website Status',
 		description: 'Check whether a site is up',
 		action: 'Check website status',
 		args: [url],
 	},
-	{ value: 'whois', name: 'WHOIS', description: 'Look up WHOIS data', args: [domain] },
+	{
+		value: 'whois',
+		endpoint: 'whois-lookup',
+		name: 'WHOIS',
+		description: 'Look up WHOIS data',
+		args: [domain],
+	},
 ];
-
-/**
- * Parses a frame (or bare-object string) that is already known to hold JSON. A malformed frame
- * must still surface the domain-level "Unreadable MCP response" message, with the parser's own
- * text appended so a debugging user can see what specifically was wrong.
- */
-function parseJsonFrame(text: string): IDataObject {
-	let parseErrorMessage: string;
-
-	try {
-		return JSON.parse(text) as IDataObject;
-	} catch (error) {
-		parseErrorMessage = (error as Error).message;
-	}
-
-	throw new Error(`Unreadable MCP response: ${parseErrorMessage}`);
-}
-
-/**
- * The endpoint speaks streamable HTTP, so a successful call answers either with a JSON object or
- * with an event stream whose last `data:` frame carries the JSON-RPC response.
- */
-export function parseMcpBody(raw: unknown): IDataObject {
-	if (typeof raw === 'object' && raw !== null) return raw as IDataObject;
-
-	if (typeof raw === 'string') {
-		const trimmed = raw.trim();
-
-		if (trimmed.startsWith('{')) {
-			return parseJsonFrame(trimmed);
-		}
-
-		const frames = trimmed
-			.split('\n')
-			.map((line) => line.trim())
-			.filter((line) => line.startsWith('data:'))
-			.map((line) => line.slice('data:'.length).trim());
-
-		const last = frames[frames.length - 1];
-		if (last !== undefined) return parseJsonFrame(last);
-	}
-
-	throw new Error('Unreadable MCP response');
-}
-
-export function readToolResult(rpc: IDataObject): {
-	structured: IDataObject;
-	isError: boolean;
-	text: string;
-} {
-	const rpcError = rpc.error as { message?: string } | undefined;
-
-	if (rpcError !== undefined) {
-		return { structured: {}, isError: true, text: rpcError.message ?? 'MCP request failed' };
-	}
-
-	const result = (rpc.result ?? {}) as {
-		isError?: boolean;
-		content?: Array<{ type?: string; text?: string }>;
-		structuredContent?: IDataObject;
-	};
-
-	const isError = result.isError === true;
-	const text = result.content?.find((block) => block.type === 'text')?.text;
-
-	return {
-		structured: result.structuredContent ?? {},
-		isError,
-		// A tool-level error with no text block would otherwise surface as a blank
-		// `NodeOperationError` message, so give it the same kind of fallback as an RPC-level error.
-		text: text ?? (isError ? 'MCP tool call failed' : ''),
-	};
-}
