@@ -1,5 +1,5 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { TOOL_DEFINITIONS } from '../../shared/mcp';
+import { TOOL_DEFINITIONS } from '../../shared/diagnostics';
 
 function buildArgumentProperties(): INodeProperties[] {
 	const properties: INodeProperties[] = [];

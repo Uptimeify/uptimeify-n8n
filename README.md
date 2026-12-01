@@ -120,10 +120,11 @@ else is acknowledged without a run.
 ## Network Diagnostics
 
 The Network Diagnostics resource of the **Uptimeify** node runs the 20 public network checks
-against the Uptimeify MCP endpoint. Rate limits are counted per IP: 120 requests per minute across
-the endpoint, and 15 to 30 per minute per tool (`whois` and `domain_expiry` are the strictest).
-When a 429 response tells the node how many seconds remain until the window resets, the error
-message states that number; otherwise it states the published limits above.
+through the Uptimeify REST API (`GET https://uptimeify.io/api/tools/<check>`). The requests need no
+token and always go to uptimeify.io, whatever Base URL the credential carries. Each operation
+returns the JSON body of its endpoint. Rate limits are counted per IP and per check. When a 429
+response tells the node how many seconds remain until the window resets, the error message states
+that number.
 
 ## Notes
 

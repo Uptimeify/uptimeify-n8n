@@ -1,113 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { IExecuteFunctions, INode, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+import type {
+	IExecuteFunctions,
+	IHttpRequestOptions,
+	INode,
+	INodeExecutionData,
+	INodeProperties,
+} from 'n8n-workflow';
 import { NodeApiError } from 'n8n-workflow';
-import { parseMcpBody, readToolResult, TOOL_DEFINITIONS } from '../nodes/Uptimeify/shared/mcp';
+import { DIAGNOSTICS_BASE_URL, TOOL_DEFINITIONS } from '../nodes/Uptimeify/shared/diagnostics';
 import { Uptimeify } from '../nodes/Uptimeify/Uptimeify.node';
-
-describe('parseMcpBody', () => {
-	it('passes a plain JSON-RPC object through', () => {
-		const rpc = { jsonrpc: '2.0', id: 1, result: { content: [] } };
-
-		expect(parseMcpBody(rpc)).toEqual(rpc);
-	});
-
-	it('parses a JSON string', () => {
-		expect(parseMcpBody('{"jsonrpc":"2.0","id":1,"result":{}}')).toEqual({
-			jsonrpc: '2.0',
-			id: 1,
-			result: {},
-		});
-	});
-
-	it('reads the last data frame of an event stream', () => {
-		const stream = [
-			'event: message',
-			'data: {"jsonrpc":"2.0","id":1,"result":{"isError":false}}',
-			'',
-		].join('\n');
-
-		expect(parseMcpBody(stream)).toEqual({
-			jsonrpc: '2.0',
-			id: 1,
-			result: { isError: false },
-		});
-	});
-
-	it('reads the last of several data frames, not the first', () => {
-		// A single-frame stream would pass whether the code took the first or the last frame -
-		// this proves it is genuinely the last one that wins, per the documented contract.
-		const stream = [
-			'event: message',
-			'data: {"jsonrpc":"2.0","id":1,"result":{"isError":false,"structuredContent":{"seq":1}}}',
-			'',
-			'event: message',
-			'data: {"jsonrpc":"2.0","id":1,"result":{"isError":false,"structuredContent":{"seq":2}}}',
-			'',
-			'event: message',
-			'data: {"jsonrpc":"2.0","id":1,"result":{"isError":false,"structuredContent":{"seq":3}}}',
-			'',
-		].join('\n');
-
-		expect(parseMcpBody(stream)).toEqual({
-			jsonrpc: '2.0',
-			id: 1,
-			result: { isError: false, structuredContent: { seq: 3 } },
-		});
-	});
-
-	it('throws on a body it cannot read', () => {
-		expect(() => parseMcpBody('not json at all')).toThrow('Unreadable MCP response');
-	});
-
-	it('raises the domain message, with the parser detail appended, for a malformed bare-object body', () => {
-		expect(() => parseMcpBody('{"jsonrpc": "2.0", oops}')).toThrow(/^Unreadable MCP response: /);
-	});
-
-	it('raises the domain message, with the parser detail appended, for a malformed data frame', () => {
-		const stream = ['event: message', 'data: {"jsonrpc": "2.0", oops}', ''].join('\n');
-
-		expect(() => parseMcpBody(stream)).toThrow(/^Unreadable MCP response: /);
-	});
-});
-
-describe('readToolResult', () => {
-	it('prefers structured content', () => {
-		const rpc = {
-			result: {
-				isError: false,
-				content: [{ type: 'text', text: '{"ok":true}' }],
-				structuredContent: { ok: true },
-			},
-		};
-
-		expect(readToolResult(rpc)).toEqual({
-			structured: { ok: true },
-			isError: false,
-			text: '{"ok":true}',
-		});
-	});
-
-	it('falls back to the text block when there is no structured content', () => {
-		const rpc = { result: { isError: true, content: [{ type: 'text', text: 'rate limited' }] } };
-
-		expect(readToolResult(rpc)).toEqual({ structured: {}, isError: true, text: 'rate limited' });
-	});
-
-	it('surfaces a JSON-RPC level error as an error result', () => {
-		const rpc = { error: { code: -32602, message: 'Invalid params' } };
-
-		expect(readToolResult(rpc)).toEqual({ structured: {}, isError: true, text: 'Invalid params' });
-	});
-
-	it('falls back to a fixed message for a tool-level error with no text block', () => {
-		const rpc = { result: { isError: true, content: [] } };
-
-		const result = readToolResult(rpc);
-
-		expect(result.isError).toBe(true);
-		expect(result.text).toBe('MCP tool call failed');
-	});
-});
 
 describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 	function createFakeNode(): INode {
@@ -122,14 +23,16 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 	}
 
 	function createExecuteContext(
-		httpRequest: () => Promise<never>,
+		httpRequest: (options: IHttpRequestOptions) => Promise<unknown>,
 		continueOnFail: boolean,
+		overrides: Record<string, unknown> = {},
 	): IExecuteFunctions {
 		const node = createFakeNode();
 		const params: Record<string, unknown> = {
 			resource: 'networkDiagnostics',
 			operation: 'website_status',
 			website_status_url: 'https://example.com',
+			...overrides,
 		};
 
 		const fakeContext = {
@@ -148,14 +51,84 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 	// against n8n-workflow's own `NodeApiError` constructor, which reads `response.status` off an
 	// `AxiosError` - carries the status at `response.status` and the JSON body at `response.data`,
 	// not at `statusCode` / `response.body`.
+	// The body is the REST API's error shape: `{ statusCode, statusMessage, data: { retryAfter } }`.
 	function rateLimitError(retryAfter?: number): { response: { status: number; data: unknown } } {
 		return {
 			response: {
 				status: 429,
-				data: retryAfter === undefined ? {} : { retryAfter },
+				data: {
+					statusCode: 429,
+					statusMessage: 'Too Many Requests',
+					...(retryAfter === undefined ? {} : { data: { retryAfter } }),
+				},
 			},
 		};
 	}
+
+	it('calls the REST check endpoint with the arguments as query parameters', async () => {
+		const requests: IHttpRequestOptions[] = [];
+		const context = createExecuteContext(
+			async (options) => {
+				requests.push(options);
+				return { ok: true, host: 'example.com', open: true };
+			},
+			false,
+			{ operation: 'port_check', port_check_host: 'example.com', port_check_port: 443 },
+		);
+
+		const result = await new Uptimeify().execute.call(context);
+
+		expect(requests).toHaveLength(1);
+		expect(requests[0].method).toBe('GET');
+		expect(requests[0].url).toBe(`${DIAGNOSTICS_BASE_URL}/port-checker`);
+		expect(requests[0].qs).toEqual({ host: 'example.com', port: 443 });
+		expect(requests[0].body).toBeUndefined();
+		expect(result[0][0].json).toEqual({ ok: true, host: 'example.com', open: true });
+	});
+
+	it('sends the Query parameter as `q` and leaves an empty optional argument out', async () => {
+		const requests: IHttpRequestOptions[] = [];
+		const record = async (options: IHttpRequestOptions) => {
+			requests.push(options);
+			return {};
+		};
+
+		await new Uptimeify().execute.call(
+			createExecuteContext(record, false, {
+				operation: 'asn_lookup',
+				asn_lookup_query: '203.0.113.10',
+			}),
+		);
+		await new Uptimeify().execute.call(
+			createExecuteContext(record, false, {
+				operation: 'check_ssl',
+				check_ssl_host: 'example.com',
+				check_ssl_port: 0,
+			}),
+		);
+
+		expect(requests[0].url).toBe(`${DIAGNOSTICS_BASE_URL}/asn-lookup`);
+		expect(requests[0].qs).toEqual({ q: '203.0.113.10' });
+		expect(requests[1].qs).toEqual({ host: 'example.com' });
+	});
+
+	it('never speaks JSON-RPC: every check is a plain GET on its own path', () => {
+		const paths = TOOL_DEFINITIONS.map((tool) => tool.path);
+
+		expect(new Set(paths).size).toBe(TOOL_DEFINITIONS.length);
+		for (const path of paths) expect(path).toMatch(/^[a-z]+(-[a-z]+)*$/);
+	});
+
+	it('reads retryAfter from a body that carries it at the top level too', async () => {
+		const context = createExecuteContext(
+			() => Promise.reject({ response: { status: 429, data: { retryAfter: 9 } } }),
+			true,
+		);
+
+		const result = await new Uptimeify().execute.call(context);
+
+		expect(result[0][0].json.error).toBe('The rate limit was reached. Retry in 9 seconds.');
+	});
 
 	it('names the seconds to wait when the endpoint returns a retryAfter', async () => {
 		const context = createExecuteContext(() => Promise.reject(rateLimitError(42)), true);
@@ -171,7 +144,7 @@ describe('Uptimeify.execute - network diagnostics rate limiting', () => {
 		const result = await new Uptimeify().execute.call(context);
 
 		expect(result[0][0].json.error).toBe(
-			'The rate limit was reached. The limits are 120 requests per minute overall and 15 to 30 per minute per tool, counted per IP.',
+			'The rate limit was reached. Limits are counted per IP and per check. Wait a minute and retry.',
 		);
 	});
 

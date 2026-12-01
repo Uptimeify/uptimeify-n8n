@@ -16,6 +16,8 @@ export const executeCustomerIp: ResourceExecute = async function (this, operatio
 			// user also filled in a colliding Additional Fields option.
 			ipAddress: this.getNodeParameter('ipAddress', itemIndex) as string,
 		};
+		// `inactive` is what 0.3.0 offered; the API calls the state `disabled`.
+		if (body.status === 'inactive') body.status = 'disabled';
 
 		return (await uptimeifyApiRequest.call(
 			this,
@@ -50,7 +52,11 @@ export const executeCustomerIp: ResourceExecute = async function (this, operatio
 	}
 
 	if (operation === 'update') {
-		const body = this.getNodeParameter('updateFields', itemIndex) as IDataObject;
+		const body = { ...(this.getNodeParameter('updateFields', itemIndex) as IDataObject) };
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field on update.
+		delete body.ipFamily;
+		// `inactive` is what 0.3.0 offered; the API calls the state `disabled`.
+		if (body.status === 'inactive') body.status = 'disabled';
 		assertNonEmptyUpdateBody(this, body, 'Update Fields', itemIndex);
 
 		return (await uptimeifyApiRequest.call(

@@ -82,8 +82,11 @@ function extractRetryAfter(error: unknown): number | undefined {
 	const response = error.response;
 	if (!isRecord(response)) return undefined;
 
-	const data = response.data;
-	if (!isRecord(data)) return undefined;
+	const body = response.data;
+	if (!isRecord(body)) return undefined;
+
+	// The REST API puts it in the error's `data` object: `{ statusCode: 429, data: { retryAfter } }`.
+	const data = isRecord(body.data) ? body.data : body;
 
 	return typeof data.retryAfter === 'number' ? data.retryAfter : undefined;
 }
@@ -228,7 +231,7 @@ export class Uptimeify implements INodeType {
 
 						const hint =
 							retryAfter === undefined
-								? 'The rate limit was reached. The limits are 120 requests per minute overall and 15 to 30 per minute per tool, counted per IP.'
+								? 'The rate limit was reached. Limits are counted per IP and per check. Wait a minute and retry.'
 								: `The rate limit was reached. Retry in ${retryAfter} seconds.`;
 
 						if (!this.continueOnFail()) {

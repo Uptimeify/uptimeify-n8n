@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.1
+
+Changes requested by n8n's review of 0.4.0.
+
+### Changed
+
+- **Network Diagnostics** now calls the Uptimeify REST API (`GET /api/tools/<check>`) instead of the
+  MCP endpoint. Operations and parameters are unchanged; each operation returns the JSON body of
+  its REST endpoint, so field names in the output can differ from 0.4.0.
+
+### Fixed
+
+- Options that 0.3.1 and 0.4.0 removed from node version 1 are offered again, so workflows saved
+  with 0.3.0 keep loading: **Escalation Policy ID** (Incident Management: Incident, Create),
+  **Priority** (Notification Channel, Create and Update), **IP Family** (Customer IP, Update),
+  **Domain Name** (Customer Domain, Update) and **Custom Domain Hostname** (Status Page, Update).
+  The API no longer accepts them, so the node drops them before sending the request.
+- The status **Inactive** of Customer Domain and Customer IP is selectable again and is sent as
+  `disabled`, the name the API uses.
+
 ## 0.4.0
 
 Complete Incident Management, from the incident lifecycle to the on-call setup, plus a trigger for

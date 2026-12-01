@@ -64,6 +64,11 @@ export const customerDomainDescription: INodeProperties[] = [
 				options: [
 					{ name: 'Active', value: 'active' },
 					{ name: 'Disabled', value: 'disabled' },
+					{
+						name: 'Inactive (Deprecated)',
+						value: 'inactive',
+						description: 'Sent as Disabled, the name the API uses today',
+					},
 				],
 				default: 'active',
 			},
@@ -77,6 +82,13 @@ export const customerDomainDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('update') },
 		options: [
+			{
+				displayName: 'Domain Name',
+				name: 'domainName',
+				type: 'string',
+				default: '',
+				description: 'Deprecated: the API no longer accepts this field, so the node ignores it',
+			},
 			{ displayName: 'Expiry Error Days', name: 'expiryErrorDays', type: 'number', default: 7 },
 			{
 				displayName: 'Expiry Warning Days',
@@ -92,6 +104,11 @@ export const customerDomainDescription: INodeProperties[] = [
 				options: [
 					{ name: 'Active', value: 'active' },
 					{ name: 'Disabled', value: 'disabled' },
+					{
+						name: 'Inactive (Deprecated)',
+						value: 'inactive',
+						description: 'Sent as Disabled, the name the API uses today',
+					},
 				],
 				default: 'active',
 			},

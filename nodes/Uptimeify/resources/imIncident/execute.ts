@@ -36,7 +36,11 @@ export const executeImIncident: ResourceExecute = async function (this, operatio
 	}
 
 	if (operation === 'create') {
-		const additional = this.getNodeParameter('additionalFields', itemIndex) as IDataObject;
+		const additional = {
+			...(this.getNodeParameter('additionalFields', itemIndex) as IDataObject),
+		};
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field.
+		delete additional.escalationPolicyId;
 
 		if (typeof additional.customerId === 'object' && additional.customerId !== null) {
 			additional.customerId = (additional.customerId as { value?: string }).value;

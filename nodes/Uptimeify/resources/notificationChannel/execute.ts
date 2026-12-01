@@ -10,7 +10,11 @@ export const executeNotificationChannel: ResourceExecute = async function (
 	itemIndex,
 ) {
 	if (operation === 'create') {
-		const additional = this.getNodeParameter('additionalFields', itemIndex) as IDataObject;
+		const additional = {
+			...(this.getNodeParameter('additionalFields', itemIndex) as IDataObject),
+		};
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field.
+		delete additional.priority;
 
 		if (typeof additional.customerId === 'object' && additional.customerId !== null) {
 			additional.customerId = (additional.customerId as { value?: string }).value;
@@ -74,7 +78,9 @@ export const executeNotificationChannel: ResourceExecute = async function (
 	const channelId = this.getNodeParameter('channelId', itemIndex) as string;
 
 	if (operation === 'update') {
-		const body = this.getNodeParameter('updateFields', itemIndex) as IDataObject;
+		const body = { ...(this.getNodeParameter('updateFields', itemIndex) as IDataObject) };
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field.
+		delete body.priority;
 		assertNonEmptyUpdateBody(this, body, 'Update Fields', itemIndex);
 		if (body.config !== undefined)
 			body.config = parseJsonParameter(this, body.config, 'Config', itemIndex);

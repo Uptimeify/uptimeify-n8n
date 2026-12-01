@@ -65,6 +65,11 @@ export const customerIpDescription: INodeProperties[] = [
 				options: [
 					{ name: 'Active', value: 'active' },
 					{ name: 'Disabled', value: 'disabled' },
+					{
+						name: 'Inactive (Deprecated)',
+						value: 'inactive',
+						description: 'Sent as Disabled, the name the API uses today',
+					},
 				],
 				default: 'active',
 			},
@@ -78,6 +83,17 @@ export const customerIpDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('update') },
 		options: [
+			{
+				displayName: 'IP Family',
+				name: 'ipFamily',
+				type: 'options',
+				options: [
+					{ name: 'IPv4', value: 'v4' },
+					{ name: 'IPv6', value: 'v6' },
+				],
+				default: 'v4',
+				description: 'Deprecated: the API no longer accepts this field, so the node ignores it',
+			},
 			{ displayName: 'Label', name: 'label', type: 'string', default: '' },
 			{
 				displayName: 'Status',
@@ -86,6 +102,11 @@ export const customerIpDescription: INodeProperties[] = [
 				options: [
 					{ name: 'Active', value: 'active' },
 					{ name: 'Disabled', value: 'disabled' },
+					{
+						name: 'Inactive (Deprecated)',
+						value: 'inactive',
+						description: 'Sent as Disabled, the name the API uses today',
+					},
 				],
 				default: 'active',
 			},

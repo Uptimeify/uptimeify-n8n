@@ -54,7 +54,9 @@ export const executeStatusPage: ResourceExecute = async function (this, operatio
 	const statusPageId = this.getNodeParameter('statusPageId', itemIndex) as string;
 
 	if (operation === 'update') {
-		const body = this.getNodeParameter('updateFields', itemIndex) as IDataObject;
+		const body = { ...(this.getNodeParameter('updateFields', itemIndex) as IDataObject) };
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field on update.
+		delete body.customDomainHostname;
 		assertNonEmptyUpdateBody(this, body, 'Update Fields', itemIndex);
 
 		return (await uptimeifyApiRequest.call(

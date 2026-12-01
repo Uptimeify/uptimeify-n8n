@@ -108,7 +108,15 @@ export const statusPageDescription: INodeProperties[] = [
 				type: 'string',
 				typeOptions: { password: true },
 				default: '',
-				description: 'At least 8 characters. Required when switching to Password Protected, unless the page already has a password.',
+				description:
+					'At least 8 characters. Required when switching to Password Protected, unless the page already has a password.',
+			},
+			{
+				displayName: 'Custom Domain Hostname',
+				name: 'customDomainHostname',
+				type: 'string',
+				default: '',
+				description: 'Deprecated: the API no longer accepts this field, so the node ignores it',
 			},
 			{ displayName: 'Description', name: 'description', type: 'string', default: '' },
 			{ displayName: 'Is Published', name: 'isPublished', type: 'boolean', default: true },

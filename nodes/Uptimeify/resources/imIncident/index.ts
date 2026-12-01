@@ -107,7 +107,17 @@ export const imIncidentDescription: INodeProperties[] = [
 		placeholder: 'Add Field',
 		default: {},
 		displayOptions: { show: show('create') },
-		options: [{ ...customerLocator, required: false }],
+		options: [
+			{ ...customerLocator, required: false },
+			{
+				displayName: 'Escalation Policy ID',
+				name: 'escalationPolicyId',
+				type: 'number',
+				typeOptions: { minValue: 1 },
+				default: 1,
+				description: 'Deprecated: the API no longer accepts this field, so the node ignores it',
+			},
+		],
 	},
 
 	{

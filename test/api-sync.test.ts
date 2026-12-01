@@ -3,6 +3,7 @@ import type { IExecuteFunctions, IHttpRequestOptions, INodeProperties } from 'n8
 import { customerDescription } from '../nodes/Uptimeify/resources/customer';
 import { customerDomainDescription } from '../nodes/Uptimeify/resources/customerDomain';
 import { customerIpDescription } from '../nodes/Uptimeify/resources/customerIp';
+import { executeCustomerIp } from '../nodes/Uptimeify/resources/customerIp/execute';
 import { imIncidentDescription } from '../nodes/Uptimeify/resources/imIncident';
 import { executeImSchedule } from '../nodes/Uptimeify/resources/imSchedule/execute';
 import { executeMaintenanceWindow } from '../nodes/Uptimeify/resources/maintenanceWindow/execute';
@@ -200,12 +201,25 @@ describe('tcp monitor expectedState', () => {
 });
 
 describe('option lists match the API enums', () => {
-	it('customer IP and customer domain status is active/disabled', () => {
+	it('customer IP and customer domain status is active/disabled, plus the 0.3.0 name', () => {
 		for (const description of [customerIpDescription, customerDomainDescription]) {
 			const statuses = fields(description, 'status');
 			expect(statuses).toHaveLength(2);
-			for (const status of statuses) expect(optionValues(status)).toEqual(['active', 'disabled']);
+			for (const status of statuses) {
+				expect(optionValues(status)).toEqual(['active', 'disabled', 'inactive']);
+			}
 		}
+	});
+
+	it('the 0.3.0 status `inactive` reaches the API as `disabled`', async () => {
+		const { context, calls } = createExecuteContext({
+			ipId: '5',
+			updateFields: { status: 'inactive', ipFamily: 'v4' },
+		});
+
+		await executeCustomerIp.call(context, 'update', 0);
+
+		expect(calls[0].body).toEqual({ status: 'disabled' });
 	});
 
 	it('status page visibility has all four values', () => {
@@ -233,24 +247,29 @@ describe('option lists match the API enums', () => {
 	});
 });
 
-describe('fields the API does not accept are gone', () => {
-	it('escalationPolicyId on IM incident create', () => {
-		expect(fields(imIncidentDescription, 'escalationPolicyId')).toEqual([]);
+// 0.4.1: n8n's review does not allow an option to disappear from an unchanged node version, so
+// the fields the API stopped accepting are offered again and dropped before the request is sent.
+describe('fields the API does not accept stay as options and never reach the API', () => {
+	it.each([
+		[imIncidentDescription, 'additionalFields', 'escalationPolicyId'],
+		[notificationChannelDescription, 'additionalFields', 'priority'],
+		[notificationChannelDescription, 'updateFields', 'priority'],
+		[customerIpDescription, 'updateFields', 'ipFamily'],
+		[customerDomainDescription, 'updateFields', 'domainName'],
+		[statusPageDescription, 'updateFields', 'customDomainHostname'],
+	] as const)('%#: still offered', (description, collection, name) => {
+		expect(collectionFieldNames([...description], collection)).toContain(name);
 	});
 
-	it('priority on notification channel create and update', () => {
-		expect(fields(notificationChannelDescription, 'priority')).toEqual([]);
-	});
+	it('status page update drops customDomainHostname from the request body', async () => {
+		const { context, calls } = createExecuteContext({
+			statusPageId: '7',
+			updateFields: { name: 'Status', customDomainHostname: 'status.example.com' },
+		});
 
-	it('ipFamily on customer IP update, while create keeps it', () => {
-		expect(collectionFieldNames(customerIpDescription, 'updateFields')).not.toContain('ipFamily');
-		expect(collectionFieldNames(customerIpDescription, 'additionalFields')).toContain('ipFamily');
-	});
+		await executeStatusPage.call(context, 'update', 0);
 
-	it('domainName on customer domain update', () => {
-		expect(collectionFieldNames(customerDomainDescription, 'updateFields')).not.toContain(
-			'domainName',
-		);
+		expect(calls[0].body).toEqual({ name: 'Status' });
 	});
 
 	it('customer bulk offers exactly the API actions', () => {
@@ -261,12 +280,5 @@ describe('fields the API does not accept are gone', () => {
 			'package',
 			'reports',
 		]);
-	});
-
-	it('customDomainHostname on status page update, while create keeps it', () => {
-		const update = collectionFieldNames(statusPageDescription, 'updateFields');
-		const create = collectionFieldNames(statusPageDescription, 'additionalFields');
-		expect(update).not.toContain('customDomainHostname');
-		expect(create).toContain('customDomainHostname');
 	});
 });

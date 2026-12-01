@@ -16,6 +16,8 @@ export const executeCustomerDomain: ResourceExecute = async function (this, oper
 			// user also filled in a colliding Additional Fields option.
 			domainName: this.getNodeParameter('domainName', itemIndex) as string,
 		};
+		// `inactive` is what 0.3.0 offered; the API calls the state `disabled`.
+		if (body.status === 'inactive') body.status = 'disabled';
 
 		return (await uptimeifyApiRequest.call(
 			this,
@@ -50,7 +52,11 @@ export const executeCustomerDomain: ResourceExecute = async function (this, oper
 	}
 
 	if (operation === 'update') {
-		const body = this.getNodeParameter('updateFields', itemIndex) as IDataObject;
+		const body = { ...(this.getNodeParameter('updateFields', itemIndex) as IDataObject) };
+		// Kept as an option for workflows saved with 0.3.0; the API rejects the field on update.
+		delete body.domainName;
+		// `inactive` is what 0.3.0 offered; the API calls the state `disabled`.
+		if (body.status === 'inactive') body.status = 'disabled';
 		assertNonEmptyUpdateBody(this, body, 'Update Fields', itemIndex);
 
 		return (await uptimeifyApiRequest.call(
