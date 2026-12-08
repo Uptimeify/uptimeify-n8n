@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Third-Party Monitor**: Create, Get, Get Many, Update, Delete. Alerts when a provider you depend on
+  reports a problem on its own status page; one monitor can watch several providers.
+
 ## 0.4.1
 
 Fixes for the n8n verification review.

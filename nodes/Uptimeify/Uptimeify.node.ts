@@ -50,6 +50,8 @@ import { statusPageDescription } from './resources/statusPage';
 import { executeStatusPage } from './resources/statusPage/execute';
 import { tagDescription } from './resources/tag';
 import { executeTag } from './resources/tag/execute';
+import { thirdPartyMonitorDescription } from './resources/thirdPartyMonitor';
+import { executeThirdPartyMonitor } from './resources/thirdPartyMonitor/execute';
 import { websiteDescription } from './resources/website';
 import { executeWebsite } from './resources/website/execute';
 import type { ResourceExecute } from './shared/types';
@@ -114,6 +116,7 @@ const RESOURCE_EXECUTORS: Record<string, ResourceExecute> = {
 	notificationChannel: executeNotificationChannel,
 	statusPage: executeStatusPage,
 	tag: executeTag,
+	thirdPartyMonitor: executeThirdPartyMonitor,
 	website: executeWebsite,
 };
 
@@ -134,7 +137,7 @@ export class Uptimeify implements INodeType {
 		// also covers the Network Diagnostics operation values (`asn_lookup`, `check_ssl`, ...).
 		// Has to be a plain string literal (not built at runtime) for n8n-nodes-base/node-class-description-missing-subtitle to recognize it.
 		subtitle:
-			'={{({"acknowledge":"Acknowledge","addMember":"Add Member","addResponder":"Add Responder","asn_lookup":"ASN Lookup","assign":"Assign to Monitor","assignRole":"Assign Role","bulk":"Bulk Action","changeStatus":"Change Status","check_dns":"Check DNS","check_ssl":"Check SSL","comment":"Add Comment","create":"Create","createOverride":"Create Override","delete":"Delete","deleteOverride":"Delete Override","dkim_check":"DKIM Check","dmarc_check":"DMARC Check","dns_propagation":"DNS Propagation","dnsbl_check":"DNSBL Check","domain_expiry":"Domain Expiry","escalate":"Escalate","get":"Get","getAlertHistory":"Get Alert History","getAll":"Get Many","getCheckHistory":"Get Check History","getEscalations":"Get Escalation Tiers","getForTeam":"Get for Team","getHistory":"Get Delivery History","getIncidentHistory":"Get Incident History","getOverrides":"Get Overrides","getSmsUsage":"Get SMS Usage","getTimeline":"Get Timeline","getUptimeStats":"Get Uptime Stats","hsts_check":"HSTS Check","http_headers":"HTTP Headers","ingestEvent":"Ingest Event","ip_geolocation":"IP Geolocation","merge":"Merge","mx_lookup":"MX Lookup","ping_test":"Ping Test","port_check":"Port Check","postStatusPageUpdate":"Post Status Page Update","previewOccurrences":"Preview Occurrences","redirect_check":"Redirect Check","remove":"Remove From Monitor","removeMember":"Remove Member","resolve":"Resolve","response_time":"Response Time","retryDelivery":"Retry Delivery","reverse_dns":"Reverse DNS","sendTestAlert":"Send Test Alert","setBridge":"Set Conference Link","setClassification":"Set Classification","setService":"Set Service","setSeverity":"Set Severity","snooze":"Snooze","spf_check":"SPF Check","test":"Test","triggerCheck":"Trigger Check","update":"Update","updateMember":"Update Member","updateStatus":"Update Status","website_status":"Website Status","whois":"WHOIS"})[$parameter["operation"]] + ": " + ({"customer":"Customer","customerDomain":"Customer Domain","customerIp":"Customer IP","imAlertSource":"Incident Management: Alert Source","imEscalationTier":"Incident Management: Escalation Tier","imIncident":"Incident Management: Incident","imOnCall":"Incident Management: On-Call","imOutboundIntegration":"Incident Management: Outbound Integration","imRoutingRule":"Incident Management: Routing Rule","imSchedule":"Incident Management: Schedule","imService":"Incident Management: Service","imTeam":"Incident Management: Team","incident":"Incident","maintenanceWindow":"Maintenance Window","monitor":"Monitor","networkDiagnostics":"Network Diagnostic","notificationChannel":"Notification Channel","statusPage":"Status Page","tag":"Tag","website":"Website"})[$parameter["resource"]]}}',
+			'={{({"acknowledge":"Acknowledge","addMember":"Add Member","addResponder":"Add Responder","asn_lookup":"ASN Lookup","assign":"Assign to Monitor","assignRole":"Assign Role","bulk":"Bulk Action","changeStatus":"Change Status","check_dns":"Check DNS","check_ssl":"Check SSL","comment":"Add Comment","create":"Create","createOverride":"Create Override","delete":"Delete","deleteOverride":"Delete Override","dkim_check":"DKIM Check","dmarc_check":"DMARC Check","dns_propagation":"DNS Propagation","dnsbl_check":"DNSBL Check","domain_expiry":"Domain Expiry","escalate":"Escalate","get":"Get","getAlertHistory":"Get Alert History","getAll":"Get Many","getCheckHistory":"Get Check History","getEscalations":"Get Escalation Tiers","getForTeam":"Get for Team","getHistory":"Get Delivery History","getIncidentHistory":"Get Incident History","getOverrides":"Get Overrides","getSmsUsage":"Get SMS Usage","getTimeline":"Get Timeline","getUptimeStats":"Get Uptime Stats","hsts_check":"HSTS Check","http_headers":"HTTP Headers","ingestEvent":"Ingest Event","ip_geolocation":"IP Geolocation","merge":"Merge","mx_lookup":"MX Lookup","ping_test":"Ping Test","port_check":"Port Check","postStatusPageUpdate":"Post Status Page Update","previewOccurrences":"Preview Occurrences","redirect_check":"Redirect Check","remove":"Remove From Monitor","removeMember":"Remove Member","resolve":"Resolve","response_time":"Response Time","retryDelivery":"Retry Delivery","reverse_dns":"Reverse DNS","sendTestAlert":"Send Test Alert","setBridge":"Set Conference Link","setClassification":"Set Classification","setService":"Set Service","setSeverity":"Set Severity","snooze":"Snooze","spf_check":"SPF Check","test":"Test","triggerCheck":"Trigger Check","update":"Update","updateMember":"Update Member","updateStatus":"Update Status","website_status":"Website Status","whois":"WHOIS"})[$parameter["operation"]] + ": " + ({"customer":"Customer","customerDomain":"Customer Domain","customerIp":"Customer IP","imAlertSource":"Incident Management: Alert Source","imEscalationTier":"Incident Management: Escalation Tier","imIncident":"Incident Management: Incident","imOnCall":"Incident Management: On-Call","imOutboundIntegration":"Incident Management: Outbound Integration","imRoutingRule":"Incident Management: Routing Rule","imSchedule":"Incident Management: Schedule","imService":"Incident Management: Service","imTeam":"Incident Management: Team","incident":"Incident","maintenanceWindow":"Maintenance Window","monitor":"Monitor","networkDiagnostics":"Network Diagnostic","notificationChannel":"Notification Channel","statusPage":"Status Page","tag":"Tag","thirdPartyMonitor":"Third-Party Monitor","website":"Website"})[$parameter["resource"]]}}',
 		description: 'Manage monitors, incidents and status pages in Uptimeify',
 		defaults: { name: 'Uptimeify' },
 		usableAsTool: true,
@@ -167,6 +170,7 @@ export class Uptimeify implements INodeType {
 					{ name: 'Notification Channel', value: 'notificationChannel' },
 					{ name: 'Status Page', value: 'statusPage' },
 					{ name: 'Tag', value: 'tag' },
+					{ name: 'Third-Party Monitor', value: 'thirdPartyMonitor' },
 					{ name: 'Website', value: 'website' },
 				],
 				default: 'website',
@@ -190,6 +194,7 @@ export class Uptimeify implements INodeType {
 			...notificationChannelDescription,
 			...statusPageDescription,
 			...tagDescription,
+			...thirdPartyMonitorDescription,
 			...websiteDescription,
 		],
 	};
