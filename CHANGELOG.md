@@ -4,6 +4,8 @@
 
 ### Added
 
+- **Third-Party Monitor**: Create, Get, Get Many, Update, Delete. Alerts when a provider you depend on
+  reports a problem on its own status page; one monitor can watch several providers.
 - **Allow Paid Quota Upgrade** (off by default) on Website and Monitor (Create, Update; Website also
   Change Status), Customer Domain (Create, Update) and Customer (Update, Bulk Action: Activate). When
   the monitor quota of the organization is full and automatic upgrades are switched on, Uptimeify no
