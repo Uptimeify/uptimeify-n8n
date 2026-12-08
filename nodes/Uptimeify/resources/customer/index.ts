@@ -1,5 +1,9 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { customerLocator, returnAllProperties } from '../../shared/descriptions';
+import {
+	allowPaidQuotaUpgrade,
+	customerLocator,
+	returnAllProperties,
+} from '../../shared/descriptions';
 
 const show = (operation: string) => ({ resource: ['customer'], operation: [operation] });
 
@@ -107,6 +111,7 @@ export const customerDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('update') },
 		options: [
+			allowPaidQuotaUpgrade,
 			{
 				displayName: 'Email',
 				name: 'email',
@@ -147,6 +152,10 @@ export const customerDescription: INodeProperties[] = [
 		default: 'activate',
 		required: true,
 		displayOptions: { show: show('bulk') },
+	},
+	{
+		...allowPaidQuotaUpgrade,
+		displayOptions: { show: { ...show('bulk'), bulkAction: ['activate'] } },
 	},
 	{
 		displayName: 'Monthly Reports Enabled',

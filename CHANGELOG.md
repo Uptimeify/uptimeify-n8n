@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Allow Paid Quota Upgrade** (off by default) on Website and Monitor (Create, Update; Website also
+  Change Status), Customer Domain (Create, Update) and Customer (Update, Bulk Action: Activate). When
+  the monitor quota of the organization is full and automatic upgrades are switched on, Uptimeify no
+  longer buys the next, more expensive tier for an API token without this consent.
+
+### Fixed
+
+- A full monitor quota now fails with a readable reason instead of a bare "Forbidden", including the
+  tier and price Uptimeify would have charged.
+
 ## 0.4.1
 
 Fixes for the n8n verification review.

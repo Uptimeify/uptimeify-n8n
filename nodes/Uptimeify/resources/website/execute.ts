@@ -70,6 +70,13 @@ export const executeWebsite: ResourceExecute = async function (this, operation, 
 	if (operation === 'changeStatus') {
 		const body: IDataObject = { status: this.getNodeParameter('status', itemIndex) as string };
 
+		if (
+			body.status === 'active' &&
+			this.getNodeParameter('allowPaidQuotaUpgrade', itemIndex, false) === true
+		) {
+			body.allowPaidQuotaUpgrade = true;
+		}
+
 		return (await uptimeifyApiRequest.call(
 			this,
 			'PATCH',

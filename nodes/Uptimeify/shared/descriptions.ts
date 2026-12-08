@@ -44,6 +44,16 @@ export const MONITOR_CONFIG_KEYS: Record<string, string> = {
 	tcp: 'config',
 };
 
+/** Costs the customer money, so it is never on by default. */
+export const allowPaidQuotaUpgrade: INodeProperties = {
+	displayName: 'Allow Paid Quota Upgrade',
+	name: 'allowPaidQuotaUpgrade',
+	type: 'boolean',
+	default: false,
+	description:
+		'Whether Uptimeify may move the organization to the next, more expensive quota tier when its monitor quota is full and automatic upgrades are switched on. This raises your monthly bill. When off, the request fails instead.',
+};
+
 function locator(
 	displayName: string,
 	name: string,

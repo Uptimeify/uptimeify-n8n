@@ -1,5 +1,6 @@
 import type { INodeProperties } from 'n8n-workflow';
 import {
+	allowPaidQuotaUpgrade,
 	customerLocator,
 	monitorLocator,
 	MONITOR_TYPE_OPTIONS,
@@ -107,6 +108,7 @@ export const monitorDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: { resource: ['monitor'], operation: ['create'] } },
 		options: [
+			allowPaidQuotaUpgrade,
 			{
 				displayName: 'Check Interval (Minutes)',
 				name: 'checkInterval',
@@ -157,6 +159,7 @@ export const monitorDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: { resource: ['monitor'], operation: ['update'] } },
 		options: [
+			allowPaidQuotaUpgrade,
 			{
 				displayName: 'Check Interval (Minutes)',
 				name: 'checkInterval',
