@@ -1,5 +1,10 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { customerLocator, returnAllProperties, websiteLocator } from '../../shared/descriptions';
+import {
+	allowPaidQuotaUpgrade,
+	customerLocator,
+	returnAllProperties,
+	websiteLocator,
+} from '../../shared/descriptions';
 
 const show = (operation: string) => ({ resource: ['website'], operation: [operation] });
 
@@ -52,6 +57,7 @@ export const websiteDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('create') },
 		options: [
+			allowPaidQuotaUpgrade,
 			{
 				displayName: 'Allowed Check Country Codes',
 				name: 'allowedCheckCountryCodes',
@@ -219,6 +225,10 @@ export const websiteDescription: INodeProperties[] = [
 		required: true,
 		displayOptions: { show: show('changeStatus') },
 	},
+	{
+		...allowPaidQuotaUpgrade,
+		displayOptions: { show: { ...show('changeStatus'), status: ['active'] } },
+	},
 
 	{
 		displayName: 'Update Fields',
@@ -228,6 +238,7 @@ export const websiteDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('update') },
 		options: [
+			allowPaidQuotaUpgrade,
 			{
 				displayName: 'Check Interval (Minutes)',
 				name: 'checkInterval',

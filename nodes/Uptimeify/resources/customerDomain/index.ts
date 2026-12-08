@@ -1,5 +1,9 @@
 import type { INodeProperties } from 'n8n-workflow';
-import { customerLocator, returnAllProperties } from '../../shared/descriptions';
+import {
+	allowPaidQuotaUpgrade,
+	customerLocator,
+	returnAllProperties,
+} from '../../shared/descriptions';
 
 const show = (operation: string) => ({ resource: ['customerDomain'], operation: [operation] });
 
@@ -49,6 +53,7 @@ export const customerDomainDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('create') },
 		options: [
+			allowPaidQuotaUpgrade,
 			{ displayName: 'Expiry Error Days', name: 'expiryErrorDays', type: 'number', default: 7 },
 			{
 				displayName: 'Expiry Warning Days',
@@ -77,6 +82,7 @@ export const customerDomainDescription: INodeProperties[] = [
 		default: {},
 		displayOptions: { show: show('update') },
 		options: [
+			allowPaidQuotaUpgrade,
 			{ displayName: 'Expiry Error Days', name: 'expiryErrorDays', type: 'number', default: 7 },
 			{
 				displayName: 'Expiry Warning Days',

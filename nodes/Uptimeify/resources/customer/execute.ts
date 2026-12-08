@@ -58,6 +58,13 @@ export const executeCustomer: ResourceExecute = async function (this, operation,
 		const action = this.getNodeParameter('bulkAction', itemIndex) as string;
 		const body: IDataObject = { action, ids };
 
+		if (
+			action === 'activate' &&
+			this.getNodeParameter('allowPaidQuotaUpgrade', itemIndex, false) === true
+		) {
+			body.payload = { allowPaidQuotaUpgrade: true };
+		}
+
 		// The API rejects these two actions without their payload field.
 		if (action === 'reports') {
 			body.payload = { enabled: this.getNodeParameter('bulkReportsEnabled', itemIndex) as boolean };

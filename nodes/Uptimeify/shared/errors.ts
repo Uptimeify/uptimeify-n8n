@@ -4,6 +4,14 @@ export const UPTIMEIFY_ERROR_MESSAGES: Record<string, string> = {
 	selfServiceNotAllowed: 'Self-service monitors are disabled for this customer.',
 	selfServiceQuotaReached:
 		'The customer has reached its self-service monitor quota. The quota counts all monitor types together.',
+	monitorQuotaReached:
+		'The organization has used all monitors of its quota. Remove or disable a monitor, or raise the quota in Uptimeify.',
+	monitorQuotaNoHigherTier:
+		'The organization has used all monitors of its quota and there is no higher tier to upgrade to.',
+	activeMonitorLimitReached:
+		'The package of this customer does not allow more active monitors. Remove or disable a monitor, or change the package.',
+	paidQuotaUpgradeNotAuthorized:
+		'The monitor quota is full and the next tier costs more, so nothing was changed. To accept the higher price, switch on "Allow Paid Quota Upgrade" in this node; otherwise remove or disable a monitor first.',
 	managementTypeOrgOnly:
 		'Only an organization admin can move a monitor between managed and self-service.',
 	tooManyOpenRequests: 'The customer already has 10 open change requests.',
@@ -77,6 +85,13 @@ export function describeUptimeifyError(error: unknown): string | undefined {
 		const code = data.code as string;
 		const issues = code === 'invalidRequestBody' ? describeIssues(data.issues) : undefined;
 		if (issues !== undefined) return issues;
+		if (code === 'paidQuotaUpgradeNotAuthorized' && isRecord(candidate)) {
+			// The API's own text names the tier and its price, which the user has to know to decide.
+			const detail = candidate.statusMessage ?? candidate.message;
+			if (typeof detail === 'string' && detail !== '') {
+				return `${UPTIMEIFY_ERROR_MESSAGES[code]} Details: ${detail}`;
+			}
+		}
 		if (code in UPTIMEIFY_ERROR_MESSAGES) return UPTIMEIFY_ERROR_MESSAGES[code];
 	}
 
