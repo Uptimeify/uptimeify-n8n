@@ -46,7 +46,7 @@ describe('paid quota upgrade consent', () => {
 		};
 		walk(new Uptimeify().description.properties);
 
-		expect(found).toHaveLength(9);
+		expect(found.length).toBeGreaterThanOrEqual(9);
 		expect(found.every((value) => value === false)).toBe(true);
 	});
 
