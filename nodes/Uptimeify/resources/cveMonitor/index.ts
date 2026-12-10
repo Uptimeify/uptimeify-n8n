@@ -26,6 +26,17 @@ const status: INodeProperties = {
 	description: 'A disabled monitor does not count against the quota and is not evaluated',
 };
 
+const managementType: INodeProperties = {
+	displayName: 'Management Type',
+	name: 'managementType',
+	type: 'options',
+	options: [
+		{ name: 'Managed', value: 'managed' },
+		{ name: 'Self Service', value: 'self_service' },
+	],
+	default: 'self_service',
+};
+
 const settingFields: INodeProperties[] = [
 	{
 		displayName: 'Digest Hour',
@@ -70,9 +81,15 @@ const settingFields: INodeProperties[] = [
 		displayName: 'Immediate Minimum Severity',
 		name: 'immediateMinSeverity',
 		type: 'options',
-		options: SEVERITY_OPTIONS,
+		options: [
+			{ name: 'Critical', value: 'critical' },
+			{ name: 'High', value: 'high' },
+			{ name: 'Low', value: 'low' },
+			{ name: 'Medium', value: 'medium' },
+			{ name: 'Send Nothing Right Away', value: 'skip' },
+		],
 		default: 'critical',
-		description: 'Advisories at or above this severity are sent right away, once',
+		description: 'Advisories at or above this severity are sent right away, once. Send Nothing Right Away turns it off.',
 	},
 	{
 		displayName: 'Immediate On KEV',
@@ -199,6 +216,7 @@ export const cveMonitorDescription: INodeProperties[] = [
 			},
 			allowPaidQuotaUpgrade,
 			...settingFields,
+			managementType,
 			status,
 		],
 	},
@@ -211,6 +229,14 @@ export const cveMonitorDescription: INodeProperties[] = [
 		displayOptions: { show: show('update') },
 		options: [
 			allowPaidQuotaUpgrade,
+			{
+				displayName: 'Customer ID',
+				name: 'customerId',
+				type: 'string',
+				default: '',
+				description: 'Numeric ID or public ID of the customer to move the monitor to',
+			},
+			managementType,
 			{ displayName: 'Name', name: 'name', type: 'string', default: '' },
 			{
 				...products,

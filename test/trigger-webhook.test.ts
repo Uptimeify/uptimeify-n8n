@@ -549,6 +549,18 @@ describe('UptimeifyTrigger.webhook - CVE event', () => {
 		expect((await run(['recovery'], cveBody)).workflowData).toBeUndefined();
 	});
 
+	it('does not start a Warning-only workflow on a CVE payload', async () => {
+		expect((await run(['warning'], cveBody)).workflowData).toBeUndefined();
+	});
+
+	it('starts on every payload when no event is selected', async () => {
+		expect((await run([], cveBody)).workflowData).toBeDefined();
+	});
+
+	it('still starts a Warning workflow on a plain warning', async () => {
+		expect((await run(['warning'], { type: 'warning' })).workflowData).toBeDefined();
+	});
+
 	it('does not treat a plain warning as CVE', async () => {
 		expect((await run(['cve'], { type: 'warning' })).workflowData).toBeUndefined();
 	});

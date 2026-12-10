@@ -32,6 +32,10 @@ function buildProducts(
 	}));
 }
 
+function mapSeverityOff(body: IDataObject): void {
+	if (body.immediateMinSeverity === 'skip') body.immediateMinSeverity = null;
+}
+
 export const executeCveMonitor: ResourceExecute = async function (this, operation, itemIndex) {
 	if (operation === 'create') {
 		const body: IDataObject = {
@@ -47,6 +51,7 @@ export const executeCveMonitor: ResourceExecute = async function (this, operatio
 			),
 		};
 
+		mapSeverityOff(body);
 		return (await uptimeifyApiRequest.call(this, 'POST', BASE_PATH, body)) as IDataObject;
 	}
 
@@ -82,6 +87,7 @@ export const executeCveMonitor: ResourceExecute = async function (this, operatio
 			body.products = buildProducts(this, body.products as IDataObject, itemIndex);
 		}
 
+		mapSeverityOff(body);
 		return (await uptimeifyApiRequest.call(this, 'PATCH', path, body)) as IDataObject;
 	}
 

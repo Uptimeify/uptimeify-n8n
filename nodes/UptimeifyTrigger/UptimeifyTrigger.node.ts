@@ -430,9 +430,9 @@ export class UptimeifyTrigger implements INodeType {
 		const type = (body as { type?: string }).type;
 
 		const isCve = Array.isArray((body as { findings?: unknown }).findings);
-		const wanted = type !== undefined && events.includes(type);
+		const wanted = isCve ? events.includes('cve') : type !== undefined && events.includes(type);
 
-		if (events.length > 0 && !wanted && !(isCve && events.includes('cve'))) {
+		if (events.length > 0 && !wanted) {
 			// No `workflowData` means the request is acknowledged without starting a run.
 			return {};
 		}

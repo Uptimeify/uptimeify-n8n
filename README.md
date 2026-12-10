@@ -124,8 +124,9 @@ the action node's Customer and Website pickers use.
 
 **Events** (Monitoring Alerts) picks which notification types start the workflow: Alert, Recovery, Reminder, Slow,
 Unstable, Warning and CVE. CVE matches the notifications of CVE monitors, whose payload carries a `findings` list
-(plus `findingsTotal`); they arrive with `type: warning`, so Warning starts on them too. Leave it empty and every type starts the workflow; select some and anything
-else is acknowledged without a run.
+(plus `findingsTotal`). Those payloads start the workflow only when CVE is selected (or the list is
+empty), never on Warning alone. Leave it empty and every type starts the workflow; select some and
+anything else is acknowledged without a run.
 
 ## Network Diagnostics
 
