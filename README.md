@@ -39,6 +39,9 @@ organization's limit instead of your IP. They ignore the credential's Base URL.
 | Customer                                  | Create, Get, Get Many, Update, Bulk Action, Get SMS Usage                                                                                                                                                                                                        |
 | Customer Domain                           | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
 | Customer IP                               | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| CVE Finding                               | Get Many, Update (mark as patched or not affected)                                                                                                                                                                                                               |
+| CVE Monitor                               | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
+| CVE Product                               | Get Many (catalog lookup)                                                                                                                                                                                                                                        |
 | Incident                                  | Get, Get Many, Delete                                                                                                                                                                                                                                            |
 | Incident Management: Alert Source         | Create, Get, Get Many, Update, Delete, Send Test Alert                                                                                                                                                                                                           |
 | Incident Management: Escalation Tier      | Create, Get, Update, Delete                                                                                                                                                                                                                                      |
@@ -57,6 +60,13 @@ organization's limit instead of your IP. They ignore the credential's Base URL.
 | Tag                                       | Create, Get Many, Update, Delete, Assign to Monitor, Remove From Monitor                                                                                                                                                                                         |
 | Third-Party Monitor                       | Create, Get, Get Many, Update, Delete                                                                                                                                                                                                                            |
 | Website                                   | Create, Get, Get Many, Update, Delete, Trigger Check, Change Status, Get Check History, Get Uptime Stats                                                                                                                                                         |
+
+**CVE monitors** watch software products from a catalog (PHP 8.4, nginx, Debian 13, ...) for newly published
+vulnerabilities (NVD, OSV, CISA KEV). Look product slugs and branches up with **CVE Product > Get Many**, create the
+monitor with **CVE Monitor > Create**, and work the results off with **CVE Finding** (Get Many, then Update to
+`patched` or `not_affected`). Each started 10 products take one monitor quota slot. **Digest Interval** also offers
+`hourly`, `every_3_hours` and `every_12_hours`; these only work on an Uptimeify version that supports them and
+are answered with 400 before that.
 
 The Monitor resource covers DNS, ICMP, TCP, SMTP, SSH, FTP and IMAP/POP through a single
 **Monitor Type** field. Domain expiry monitoring lives under Customer Domain, DNSBL monitoring
@@ -113,7 +123,8 @@ only accepts numeric IDs, so these pickers hand back the numeric ID rather than 
 the action node's Customer and Website pickers use.
 
 **Events** (Monitoring Alerts) picks which notification types start the workflow: Alert, Recovery, Reminder, Slow,
-Unstable and Warning. Leave it empty and every type starts the workflow; select some and anything
+Unstable, Warning and CVE. CVE matches the notifications of CVE monitors, whose payload carries a `findings` list
+(plus `findingsTotal`); they arrive with `type: warning`, so Warning starts on them too. Leave it empty and every type starts the workflow; select some and anything
 else is acknowledged without a run.
 
 ## Network Diagnostics
