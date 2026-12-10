@@ -81,6 +81,7 @@ export const executeCveMonitor: ResourceExecute = async function (this, operatio
 
 	if (operation === 'update') {
 		const body = { ...(this.getNodeParameter('updateFields', itemIndex) as IDataObject) };
+		if (body.customerId === '') delete body.customerId;
 		assertNonEmptyUpdateBody(this, body, 'Update Fields', itemIndex);
 
 		if (body.products !== undefined) {
