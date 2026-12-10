@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **CVE Monitor** (Create, Get, Get Many, Update, Delete), **CVE Finding** (Get Many, Update to
+  patched or not affected) and **CVE Product** (Get Many, the product catalog).
+- **Uptimeify Trigger**: new event **CVE** for notifications of CVE monitors (payload with `findings`).
+
 ## 0.5.0
 
 ### Added

@@ -519,3 +519,49 @@ describe('UptimeifyTrigger - Incident Management source', () => {
 		expect(result.workflowData?.[0]?.[0]?.json).toMatchObject({ event: 'acknowledged' });
 	});
 });
+
+describe('UptimeifyTrigger.webhook - CVE event', () => {
+	const cveBody = {
+		type: 'warning',
+		incident_id: 'cve-1-CVE-2026-1',
+		findings: [{ id: 'CVE-2026-1', severity: 'high' }],
+		findingsTotal: 1,
+	} as unknown as IDataObject;
+
+	async function run(events: string[], body: IDataObject) {
+		const { context } = createWebhookContext({
+			rawBody: Buffer.from(JSON.stringify(body)),
+			body,
+			headers: {},
+			verifySignature: false,
+			events,
+		});
+		return await new UptimeifyTrigger().webhook.call(context);
+	}
+
+	it('starts on the CVE event and passes the findings through', async () => {
+		const result = await run(['cve'], cveBody);
+
+		expect(result.workflowData?.[0]?.[0]?.json).toMatchObject({ findingsTotal: 1 });
+	});
+
+	it('does not start on CVE when only recovery is selected', async () => {
+		expect((await run(['recovery'], cveBody)).workflowData).toBeUndefined();
+	});
+
+	it('does not start a Warning-only workflow on a CVE payload', async () => {
+		expect((await run(['warning'], cveBody)).workflowData).toBeUndefined();
+	});
+
+	it('starts on every payload when no event is selected', async () => {
+		expect((await run([], cveBody)).workflowData).toBeDefined();
+	});
+
+	it('still starts a Warning workflow on a plain warning', async () => {
+		expect((await run(['warning'], { type: 'warning' })).workflowData).toBeDefined();
+	});
+
+	it('does not treat a plain warning as CVE', async () => {
+		expect((await run(['cve'], { type: 'warning' })).workflowData).toBeUndefined();
+	});
+});

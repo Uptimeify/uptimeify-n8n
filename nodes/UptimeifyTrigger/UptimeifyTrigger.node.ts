@@ -169,6 +169,11 @@ export class UptimeifyTrigger implements INodeType {
 				type: 'multiOptions',
 				options: [
 					{ name: 'Alert', value: 'alert' },
+					{
+						name: 'CVE',
+						value: 'cve',
+						description: 'A CVE monitor reports advisories (the payload carries a findings list)',
+					},
 					{ name: 'Recovery', value: 'recovery' },
 					{ name: 'Reminder', value: 'reminder' },
 					{ name: 'Slow', value: 'slow' },
@@ -424,7 +429,10 @@ export class UptimeifyTrigger implements INodeType {
 
 		const type = (body as { type?: string }).type;
 
-		if (events.length > 0 && (type === undefined || !events.includes(type))) {
+		const isCve = Array.isArray((body as { findings?: unknown }).findings);
+		const wanted = isCve ? events.includes('cve') : type !== undefined && events.includes(type);
+
+		if (events.length > 0 && !wanted) {
 			// No `workflowData` means the request is acknowledged without starting a run.
 			return {};
 		}
