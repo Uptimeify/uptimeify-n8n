@@ -150,12 +150,21 @@ const products: INodeProperties = {
 					description: 'Slug of the product (CVE Product > Get Many)',
 				},
 				{
-					displayName: 'Version',
+					displayName: 'Version (Deprecated)',
 					name: 'version',
 					type: 'string',
 					default: '',
-					placeholder: 'e.g. 8.4.3',
-					description: 'Exact version. Applications only, not allowed for distributions.',
+					description:
+						'Deprecated, use Versions. Still sent as a single entry of Versions when Versions is empty.',
+				},
+				{
+					displayName: 'Versions',
+					name: 'versions',
+					type: 'string',
+					default: '',
+					placeholder: 'e.g. 8.4.3, 8.4.4',
+					description:
+						'Comma-separated exact versions, at most 20, each at most 50 characters. Applications only, not allowed for distributions. An advisory that affects any of them is reported.',
 				},
 			],
 		},
