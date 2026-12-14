@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **CVE Monitor**: a product entry takes several exact **Versions** (comma-separated, at most 20). An
+  advisory that affects any of them is reported. The single **Version** field is deprecated; saved
+  workflows keep working and it is sent as one entry of `versions`.
+
 ## 0.6.0
 
 ### Added

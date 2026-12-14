@@ -1,5 +1,6 @@
 import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
+import { splitList } from '../../shared/lists';
 import { assertNonEmptyUpdateBody } from '../../shared/parse';
 import { uptimeifyApiRequest, uptimeifyApiRequestAllItems } from '../../shared/transport';
 import type { ResourceExecute } from '../../shared/types';
@@ -10,6 +11,7 @@ type ProductEntry = {
 	productSlug: string;
 	branch?: string;
 	version?: string;
+	versions?: string;
 	minSeverity?: string;
 };
 
@@ -24,12 +26,17 @@ function buildProducts(
 		throw new NodeOperationError(context.getNode(), 'Add at least one product', { itemIndex });
 	}
 
-	return entries.map(({ productSlug, branch, version, minSeverity }) => ({
-		productSlug,
-		...(branch ? { branch } : {}),
-		...(version ? { version } : {}),
-		...(minSeverity ? { minSeverity } : {}),
-	}));
+	return entries.map(({ productSlug, branch, version, versions, minSeverity }) => {
+		const list = splitList(versions ?? '');
+		const effective = list.length > 0 ? list : splitList(version ?? '');
+
+		return {
+			productSlug,
+			...(branch ? { branch } : {}),
+			...(effective.length > 0 ? { versions: effective } : {}),
+			...(minSeverity ? { minSeverity } : {}),
+		};
+	});
 }
 
 function mapSeverityOff(body: IDataObject): void {
