@@ -439,9 +439,11 @@ describe('UptimeifyTrigger - Incident Management source', () => {
 		const { context, calls } = createImHookContext({
 			staticData,
 			params: {
-				imEvents: ['incident_created', 'resolved'],
-				imSeverities: ['sev1'],
-				imTeamIds: '3, 5',
+				imFilters: {
+					imEvents: ['incident_created', 'resolved'],
+					imSeverities: ['sev1'],
+					imTeamIds: '3, 5',
+				},
 			},
 			respond: () => ({ id: 91 }),
 		});
@@ -464,6 +466,34 @@ describe('UptimeifyTrigger - Incident Management source', () => {
 		expect(config.webhookUrl).toBe(WEBHOOK_URL);
 		expect(config.signingSecret).toBe(staticData.secret);
 		expect(staticData.integrationId).toBe(91);
+	});
+
+	it('keeps the filters of a workflow saved before they moved into Incident Filters', async () => {
+		const { context, calls } = createImHookContext({
+			staticData: {},
+			params: { imEvents: ['resolved'], imSeverities: ['sev2'], imTeamIds: '7' },
+			respond: () => ({ id: 92 }),
+		});
+
+		await new UptimeifyTrigger().webhookMethods.default.create.call(context);
+
+		expect((calls[0].body as IDataObject).filters).toEqual({
+			eventKinds: ['resolved'],
+			severities: ['sev2'],
+			teams: [7],
+		});
+	});
+
+	it('prefers a filter set in Incident Filters over the saved one', async () => {
+		const { context, calls } = createImHookContext({
+			staticData: {},
+			params: { imFilters: { imEvents: [] }, imEvents: ['resolved'], imSeverities: ['sev2'] },
+			respond: () => ({ id: 93 }),
+		});
+
+		await new UptimeifyTrigger().webhookMethods.default.create.call(context);
+
+		expect((calls[0].body as IDataObject).filters).toEqual({ severities: ['sev2'] });
 	});
 
 	it('checks the stored integration by ID, since the API redacts the webhook URL', async () => {

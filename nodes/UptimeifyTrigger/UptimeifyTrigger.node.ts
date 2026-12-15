@@ -67,9 +67,12 @@ function incidentManagementBody(
 	secret: string,
 ): IDataObject {
 	const filters: IDataObject = {};
-	const eventKinds = context.getNodeParameter('imEvents', []) as string[];
-	const severities = context.getNodeParameter('imSeverities', []) as string[];
-	const teams = splitList(context.getNodeParameter('imTeamIds', '') as string).map((entry) => {
+	const chosen = context.getNodeParameter('imFilters', {}) as IDataObject;
+	const filterValue = <T>(name: string, fallback: T): T =>
+		(name in chosen ? chosen[name] : context.getNodeParameter(name, fallback)) as T;
+	const eventKinds = filterValue<string[]>('imEvents', []);
+	const severities = filterValue<string[]>('imSeverities', []);
+	const teams = splitList(filterValue<string>('imTeamIds', '')).map((entry) => {
 		if (!PLAIN_DECIMAL_INTEGER.test(entry) || Number(entry) <= 0) {
 			throw new NodeOperationError(
 				context.getNode(),
@@ -134,6 +137,7 @@ export class UptimeifyTrigger implements INodeType {
 					},
 				],
 				default: 'monitoring',
+				required: true,
 			},
 			{
 				displayName: 'Scope',
@@ -146,6 +150,7 @@ export class UptimeifyTrigger implements INodeType {
 					{ name: 'Website', value: 'website' },
 				],
 				default: 'organization',
+				required: true,
 				description: 'Which monitors this webhook channel covers',
 			},
 			{
@@ -185,37 +190,64 @@ export class UptimeifyTrigger implements INodeType {
 				displayOptions: { show: { source: ['monitoring'] } },
 			},
 			{
+				displayName: 'Incident Filters',
+				name: 'imFilters',
+				type: 'collection',
+				placeholder: 'Add Filter',
+				default: {},
+				description: 'Without a filter, every incident event of every team starts the workflow',
+				displayOptions: { show: { source: ['incidentManagement'] } },
+				options: [
+					{
+						displayName: 'Incident Events',
+						name: 'imEvents',
+						type: 'multiOptions',
+						options: IM_OUTBOUND_EVENT_OPTIONS,
+						default: [],
+						description: 'Which incident events start the workflow',
+					},
+					{
+						displayName: 'Severities',
+						name: 'imSeverities',
+						type: 'multiOptions',
+						options: IM_SEVERITY_OPTIONS,
+						default: [],
+						description: 'Only incidents of these severities',
+					},
+					{
+						displayName: 'Team IDs',
+						name: 'imTeamIds',
+						type: 'string',
+						default: '',
+						placeholder: 'e.g. 3,5',
+						description: 'Comma-separated team IDs; only incidents of these teams',
+					},
+				],
+			},
+			{
 				displayName: 'Incident Events',
 				name: 'imEvents',
-				type: 'multiOptions',
-				options: IM_OUTBOUND_EVENT_OPTIONS,
+				type: 'hidden',
 				default: [],
-				description: 'Which incident events start the workflow. Empty means all of them.',
-				displayOptions: { show: { source: ['incidentManagement'] } },
 			},
 			{
 				displayName: 'Severities',
 				name: 'imSeverities',
-				type: 'multiOptions',
-				options: IM_SEVERITY_OPTIONS,
+				type: 'hidden',
 				default: [],
-				description: 'Only incidents of these severities. Empty means all.',
-				displayOptions: { show: { source: ['incidentManagement'] } },
 			},
 			{
 				displayName: 'Team IDs',
 				name: 'imTeamIds',
-				type: 'string',
+				type: 'hidden',
 				default: '',
-				placeholder: 'e.g. 3,5',
-				description: 'Comma-separated team IDs; only incidents of these teams. Empty means all.',
-				displayOptions: { show: { source: ['incidentManagement'] } },
 			},
 			{
 				displayName: 'Verify Signature',
 				name: 'verifySignature',
 				type: 'boolean',
 				default: true,
+				required: true,
 				description:
 					'Whether to check the HMAC-SHA256 signature Uptimeify sends. Turn this off only behind a proxy that rewrites the request body.',
 			},
