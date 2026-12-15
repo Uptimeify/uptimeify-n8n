@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.1
+
+Fixes for the n8n verification review.
+
+### Changed
+
+- **Uptimeify Trigger**: the Incident Management filters **Incident Events**, **Severities** and
+  **Team IDs** now live in the **Incident Filters** collection. Saved workflows keep their filters;
+  a filter set in the collection takes precedence.
+- **Uptimeify Trigger**: **Source**, **Scope** and **Verify Signature** are marked as required. They
+  always had a default, so nothing changes for saved workflows.
+
+### Fixed
+
+- The codex file of the **Uptimeify** node names node version 1.1.
+
 ## 0.7.0
 
 ### Added

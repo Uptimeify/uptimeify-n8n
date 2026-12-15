@@ -105,9 +105,9 @@ was set.
   the node creates a webhook notification channel in Uptimeify pointing at its own webhook URL,
   with a generated signing secret. On deactivation it deletes that channel again.
 - **Incident Management**: on activation the node creates a `webhook` outbound integration with a
-  generated signing secret, filtered to the selected **Incident Events** (Incident Created,
-  Acknowledged, Severity Changed, Status Changed, Comment, Resolved), **Severities** and **Team
-  IDs**; empty means all. On deactivation it deletes it again. Each run receives
+  generated signing secret. Under **Incident Filters** you can narrow it to **Incident Events**
+  (Incident Created, Acknowledged, Severity Changed, Status Changed, Comment, Resolved),
+  **Severities** and **Team IDs**; without a filter, everything starts the workflow. On deactivation it deletes it again. Each run receives
   `{ incident: { id, title, severity, status, url }, team, event, detail, actor, at }`. Needs an
   organization-wide token and an n8n URL Uptimeify can reach over the public internet.
 
@@ -160,7 +160,7 @@ The `IF` step splits a real outage from a check that a firewall turned away. Whe
 
 **Post incident changes to a chat the built-in integrations do not cover**
 
-`Uptimeify Trigger` (Source: Incident Management, Incident Events: Incident Created, Resolved) →
+`Uptimeify Trigger` (Source: Incident Management, Incident Filters > Incident Events: Incident Created, Resolved) →
 your chat node, text `{{ $json.event }}: {{ $json.incident.title }} ({{ $json.incident.severity }})
 {{ $json.incident.url }}`.
 
